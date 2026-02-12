@@ -10,19 +10,19 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    'bg-leaf text-white hover:bg-leaf-dark active:bg-leaf-dark shadow-md hover:shadow-lg',
+    'bg-leaf text-cream border-[3px] border-leaf-dark hover:bg-leaf-dark active:bg-leaf-dark shadow-md hover:shadow-lg',
   secondary:
-    'bg-carrot text-white hover:bg-carrot-dark active:bg-carrot-dark shadow-md hover:shadow-lg',
+    'bg-carrot text-cream border-[3px] border-carrot-dark hover:bg-carrot-dark active:bg-carrot-dark shadow-md hover:shadow-lg',
   danger:
-    'bg-tomato text-white hover:bg-tomato-dark active:bg-tomato-dark shadow-md hover:shadow-lg',
+    'bg-tomato text-cream border-[3px] border-tomato-dark hover:bg-tomato-dark active:bg-tomato-dark shadow-md hover:shadow-lg',
   ghost:
-    'bg-transparent text-soil hover:bg-parchment active:bg-cream-dark',
+    'bg-transparent text-cream border-[3px] border-transparent hover:bg-parchment/20 active:bg-parchment/30',
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: 'px-4 py-2 text-sm rounded-xl',
-  md: 'px-6 py-3 text-base rounded-2xl',
-  lg: 'px-8 py-4 text-lg rounded-2xl',
+  sm: 'px-4 py-2 text-sm rounded-lg',
+  md: 'px-6 py-3 text-base rounded-lg',
+  lg: 'px-8 py-4 text-lg rounded-lg',
 };
 
 export function Button({

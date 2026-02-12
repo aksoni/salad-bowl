@@ -12,7 +12,7 @@ export function Input({ label, error, className = '', ...props }: InputProps) {
         <label className="text-sm font-bold text-soil-light">{label}</label>
       )}
       <input
-        className={`px-4 py-3 rounded-2xl border-2 border-parchment bg-white text-soil font-semibold text-lg placeholder:text-soil-light/40 focus:outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/20 transition-all ${
+        className={`px-4 py-3 rounded-lg border-[3px] border-parchment bg-cream text-soil font-semibold text-lg placeholder:text-soil-light/40 focus:outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/20 transition-all ${
           error ? 'border-tomato focus:border-tomato focus:ring-tomato/20' : ''
         } ${className}`}
         {...props}

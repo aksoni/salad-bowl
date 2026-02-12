@@ -45,17 +45,17 @@ export function Lobby() {
         animate={{ scale: 1, opacity: 1 }}
         className="text-center"
       >
-        <p className="text-sm font-bold text-soil-light uppercase tracking-wider">
+        <p className="text-sm font-bold text-parchment uppercase tracking-wider">
           Room Code
         </p>
         <button
           onClick={handleCopyCode}
-          className="text-5xl font-black tracking-[0.2em] text-leaf-dark hover:text-leaf transition-colors cursor-pointer"
+          className="text-5xl font-black tracking-[0.2em] text-cream hover:text-leaf-light transition-colors cursor-pointer"
           title="Click to copy"
         >
           {gameState.roomCode}
         </button>
-        <p className="text-xs text-soil-light mt-1">Tap to copy link</p>
+        <p className="text-xs text-parchment mt-1">Tap to copy link</p>
       </motion.div>
 
       {/* Players */}
@@ -70,7 +70,7 @@ export function Lobby() {
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: i * 0.1 }}
-              className={`flex items-center gap-2 px-3 py-2 rounded-2xl font-bold text-sm ${
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg font-bold text-sm ${
                 player.isHost
                   ? 'bg-carrot/20 text-carrot-dark border-2 border-carrot'
                   : 'bg-leaf/10 text-leaf-dark border-2 border-leaf/30'
@@ -104,7 +104,7 @@ export function Lobby() {
       )}
 
       {!isHost && (
-        <p className="text-soil-light font-semibold text-center">
+        <p className="text-cream font-semibold text-center">
           Waiting for host to start...
         </p>
       )}
@@ -267,7 +267,7 @@ function SettingsPanel({
                           onUpdate('rounds', newRounds);
                         }
                       }}
-                      className={`px-4 py-2 rounded-xl font-bold text-sm text-left transition-all cursor-pointer ${
+                      className={`px-4 py-2 rounded-lg font-bold text-sm text-left transition-all cursor-pointer ${
                         active
                           ? 'bg-leaf/15 text-leaf-dark border-2 border-leaf'
                           : 'bg-parchment/50 text-soil-light border-2 border-transparent'

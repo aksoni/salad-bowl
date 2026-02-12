@@ -71,7 +71,7 @@ export function GameOver() {
         transition={{ type: 'spring', bounce: 0.5, duration: 0.8 }}
         className="text-center"
       >
-        <h1 className="text-4xl font-black text-soil">Game Over!</h1>
+        <h1 className="text-4xl font-black text-cream">Game Over!</h1>
         {winner !== null ? (
           <p
             className={`text-2xl font-black mt-2 ${

@@ -8,8 +8,8 @@ interface AvatarProps {
 // Simple deterministic avatar generator using the seed to pick colors and a veggie emoji
 const VEGGIE_EMOJIS = ['🥬', '🥕', '🍅', '🥑', '🌽', '🫑', '🥒', '🍆', '🧅', '🥦', '🌶️', '🍠'];
 const BG_COLORS = [
-  '#E8F5E9', '#FFF3E0', '#FFEBEE', '#F3E5F5',
-  '#E0F7FA', '#FFF8E1', '#E8EAF6', '#FCE4EC',
+  '#e8d8b8', '#d4c4a0', '#c9b896', '#dcc9a3',
+  '#bfa882', '#e0ceaa', '#d1bf98', '#c4b28c',
 ];
 
 function hashCode(str: string): number {

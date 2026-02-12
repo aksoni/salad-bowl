@@ -1,26 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-leaf: #4CAF50;
-  --color-leaf-dark: #2E7D32;
-  --color-leaf-light: #81C784;
-  --color-tomato: #E53935;
-  --color-tomato-dark: #C62828;
-  --color-tomato-light: #EF5350;
-  --color-carrot: #FF9800;
-  --color-carrot-dark: #E65100;
-  --color-carrot-light: #FFB74D;
-  --color-eggplant: #7B1FA2;
-  --color-eggplant-dark: #4A148C;
-  --color-eggplant-light: #AB47BC;
-  --color-avocado: #8BC34A;
-  --color-avocado-dark: #558B2F;
-  --color-avocado-light: #AED581;
-  --color-cream: #FFF8E1;
-  --color-cream-dark: #FFF0B8;
-  --color-parchment: #F5E6C8;
-  --color-soil: #4E342E;
-  --color-soil-light: #6D4C41;
+  --color-leaf: #568557;
+  --color-leaf-dark: #3d6340;
+  --color-leaf-light: #7aa67b;
+  --color-tomato: #b04334;
+  --color-tomato-dark: #8c3529;
+  --color-tomato-light: #c9584b;
+  --color-carrot: #db8030;
+  --color-carrot-dark: #b56520;
+  --color-carrot-light: #e8a35c;
+  --color-eggplant: #5c4a50;
+  --color-eggplant-dark: #3d2c34;
+  --color-eggplant-light: #7a6570;
+  --color-avocado: #6a9b4e;
+  --color-avocado-dark: #4a7838;
+  --color-avocado-light: #8db872;
+  --color-cream: #fffaf1;
+  --color-cream-dark: #f0e6d0;
+  --color-parchment: #e8d8b8;
+  --color-soil: #4a3728;
+  --color-soil-light: #7a6555;
+  --color-gold: #e8af2a;
   --font-family-sans: "Nunito", sans-serif;
 }
 
@@ -31,7 +32,11 @@
 body {
   margin: 0;
   font-family: var(--font-family-sans);
-  background-color: var(--color-cream);
+  background-color: #6b4226;
+  background-image:
+    repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px),
+    repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(0,0,0,0.04) 20px, rgba(0,0,0,0.04) 22px),
+    linear-gradient(180deg, #7a5230 0%, #6b4226 30%, #5e3a22 70%, #6b4226 100%);
   color: var(--color-soil);
   min-height: 100dvh;
 }

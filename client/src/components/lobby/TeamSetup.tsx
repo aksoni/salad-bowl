@@ -78,7 +78,7 @@ export function TeamSetup() {
 
   return (
     <div className="flex-1 flex flex-col items-center px-4 py-6 gap-6 max-w-lg mx-auto w-full">
-      <h1 className="text-2xl font-black text-soil">Set Up Teams</h1>
+      <h1 className="text-2xl font-black text-cream">Set Up Teams</h1>
 
       {isHost && (
         <Button variant="ghost" size="sm" onClick={handleRandomize}>
@@ -100,7 +100,7 @@ export function TeamSetup() {
               <motion.div
                 key={player.id}
                 layout
-                className="flex items-center justify-between bg-white rounded-xl px-3 py-2"
+                className="flex items-center justify-between bg-cream rounded-lg px-3 py-2"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Avatar seed={player.avatarSeed} size={24} />
@@ -144,7 +144,7 @@ export function TeamSetup() {
               <motion.div
                 key={player.id}
                 layout
-                className="flex items-center justify-between bg-white rounded-xl px-3 py-2"
+                className="flex items-center justify-between bg-cream rounded-lg px-3 py-2"
               >
                 {isHost && (
                   <button
@@ -188,7 +188,7 @@ export function TeamSetup() {
       )}
 
       {!isHost && (
-        <p className="text-soil-light font-semibold text-center">
+        <p className="text-cream font-semibold text-center">
           Host is arranging teams...
         </p>
       )}

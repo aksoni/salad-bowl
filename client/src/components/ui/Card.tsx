@@ -11,10 +11,10 @@ export function Card({
   ...props
 }: CardProps) {
   const base =
-    'rounded-3xl p-6 border-2 border-parchment';
+    'rounded-lg p-6 border-[3px] border-parchment';
   const variants = {
-    default: 'bg-white/80 backdrop-blur-sm',
-    elevated: 'bg-white shadow-xl',
+    default: 'bg-cream/90 backdrop-blur-sm',
+    elevated: 'bg-cream shadow-xl',
   };
 
   return (

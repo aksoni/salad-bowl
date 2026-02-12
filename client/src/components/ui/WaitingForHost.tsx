@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 
 export function WaitingForHost() {
   return (
-    <div className="flex items-center justify-center gap-1 text-soil-light font-semibold py-4">
+    <div className="flex items-center justify-center gap-1 text-cream font-semibold py-4">
       <span>Waiting for host</span>
       {[0, 1, 2].map((i) => (
         <motion.span

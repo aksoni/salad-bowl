@@ -67,7 +67,7 @@ function App() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -60, opacity: 0 }}
             role="alert"
-            className="fixed top-4 left-4 right-14 z-50 bg-tomato text-white px-4 py-3 rounded-2xl font-bold text-center shadow-lg max-w-md mx-auto"
+            className="fixed top-4 left-4 right-14 z-50 bg-tomato text-cream px-4 py-3 rounded-lg font-bold text-center shadow-lg max-w-md mx-auto"
           >
             {error}
           </motion.div>

@@ -29,7 +29,7 @@ export function EmojiReactionBar() {
         <button
           key={emoji}
           onClick={() => send(emoji)}
-          className="text-2xl w-10 h-10 rounded-full bg-white/80 hover:bg-white hover:scale-110 transition-all cursor-pointer flex items-center justify-center shadow-sm"
+          className="text-2xl w-10 h-10 rounded-full bg-cream/80 hover:bg-cream hover:scale-110 transition-all cursor-pointer flex items-center justify-center shadow-sm"
           aria-label={`React with ${emoji}`}
         >
           {emoji}

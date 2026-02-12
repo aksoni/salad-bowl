@@ -47,9 +47,9 @@ export function WordSubmission() {
     <div className="flex-1 flex flex-col items-center px-4 py-6 gap-6 max-w-lg mx-auto w-full">
       <div className="text-center">
         <Bowl wordCount={submittedCount * wordsPerPlayer} />
-        <h1 className="text-2xl font-black text-soil mt-2">Fill the Bowl!</h1>
+        <h1 className="text-2xl font-black text-cream mt-2">Fill the Bowl!</h1>
         {startingLetter && (
-          <p className="text-lg font-bold text-eggplant mt-1">
+          <p className="text-lg font-bold text-gold mt-1">
             Words starting with{' '}
             <span className="text-3xl font-black">{startingLetter}</span>
           </p>
@@ -104,7 +104,7 @@ export function WordSubmission() {
 
       {/* Submission progress */}
       <div className="text-center">
-        <p className="font-bold text-soil-light">
+        <p className="font-bold text-parchment">
           {submittedCount} / {totalPlayers} players submitted
         </p>
         <div className="flex gap-1 mt-2 justify-center">

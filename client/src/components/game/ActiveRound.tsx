@@ -86,10 +86,10 @@ export function ActiveRound() {
       {/* Round header */}
       <div className="text-center">
         <div className="text-3xl mb-1">{roundInfo.emoji}</div>
-        <h2 className="text-xl font-black text-soil">
+        <h2 className="text-xl font-black text-cream">
           Round {gameState.currentRound + 1}: {roundInfo.name}
         </h2>
-        <p className="text-sm font-semibold text-soil-light">
+        <p className="text-sm font-semibold text-parchment">
           {roundInfo.description}
         </p>
       </div>

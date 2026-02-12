@@ -20,19 +20,19 @@ export function Bowl({ wordCount, animate = false }: BowlProps) {
         xmlns="http://www.w3.org/2000/svg"
       >
         {/* Bowl body */}
-        <ellipse cx="100" cy="50" rx="95" ry="18" fill="#8BC34A" />
+        <ellipse cx="100" cy="50" rx="95" ry="18" fill="#8b6914" />
         <path
           d="M5 50 C5 50, 20 130, 100 130 C180 130, 195 50, 195 50"
-          fill="#8BC34A"
+          fill="#8b6914"
         />
         <path
           d="M5 50 C5 50, 20 130, 100 130 C180 130, 195 50, 195 50"
           fill="url(#bowlGradient)"
         />
         {/* Bowl rim highlight */}
-        <ellipse cx="100" cy="50" rx="85" ry="12" fill="#AED581" />
+        <ellipse cx="100" cy="50" rx="85" ry="12" fill="#c49a30" />
         {/* Inner shadow */}
-        <ellipse cx="100" cy="55" rx="80" ry="10" fill="#558B2F" opacity="0.3" />
+        <ellipse cx="100" cy="55" rx="80" ry="10" fill="#4a3508" opacity="0.3" />
 
         {/* Word slips inside bowl */}
         {Array.from({ length: Math.min(wordCount, 8) }).map((_, i) => (
@@ -43,7 +43,7 @@ export function Bowl({ wordCount, animate = false }: BowlProps) {
             width="30"
             height="10"
             rx="2"
-            fill="#FFF8E1"
+            fill="#fffaf1"
             transform={`rotate(${-20 + i * 12}, ${60 + (i % 3) * 25}, 47)`}
             opacity={0.9}
           />
@@ -51,14 +51,14 @@ export function Bowl({ wordCount, animate = false }: BowlProps) {
 
         <defs>
           <linearGradient id="bowlGradient" x1="100" y1="50" x2="100" y2="130" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#8BC34A" />
-            <stop offset="1" stopColor="#558B2F" />
+            <stop offset="0" stopColor="#a07820" />
+            <stop offset="1" stopColor="#6b4e10" />
           </linearGradient>
         </defs>
       </svg>
 
       {/* Word count badge */}
-      <div className="absolute -top-2 -right-2 bg-carrot text-white text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shadow-md">
+      <div className="absolute -top-2 -right-2 bg-gold text-soil text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shadow-md">
         {wordCount}
       </div>
     </motion.div>

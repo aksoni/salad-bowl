@@ -37,7 +37,7 @@ export function HelpModal() {
         animate={{ y: 0 }}
         exit={{ y: 100 }}
         onClick={(e) => e.stopPropagation()}
-        className="bg-cream rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[85vh] overflow-y-auto p-6 shadow-2xl"
+        className="bg-cream rounded-t-lg sm:rounded-lg w-full sm:max-w-md max-h-[85vh] overflow-y-auto p-6 shadow-2xl"
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-2xl font-black text-soil">How to Play</h2>
@@ -72,19 +72,19 @@ export function HelpModal() {
           <section>
             <h3 className="font-black text-eggplant text-lg mb-2">The 3 Rounds</h3>
             <div className="space-y-3">
-              <div className="bg-white rounded-2xl p-3 border-2 border-parchment">
+              <div className="bg-cream/80 rounded-lg p-3 border-[3px] border-parchment">
                 <p className="font-black text-carrot">Round 1: Describe It 🗣️</p>
                 <p className="text-sm text-soil-light mt-1">
                   Use any words to describe the word — but you can't say the word itself!
                 </p>
               </div>
-              <div className="bg-white rounded-2xl p-3 border-2 border-parchment">
+              <div className="bg-cream/80 rounded-lg p-3 border-[3px] border-parchment">
                 <p className="font-black text-carrot">Round 2: Act It Out 🎭</p>
                 <p className="text-sm text-soil-light mt-1">
                   No talking! Use gestures and body language to act out the word.
                 </p>
               </div>
-              <div className="bg-white rounded-2xl p-3 border-2 border-parchment">
+              <div className="bg-cream/80 rounded-lg p-3 border-[3px] border-parchment">
                 <p className="font-black text-carrot">Round 3: One Word ☝️</p>
                 <p className="text-sm text-soil-light mt-1">
                   Give exactly <strong>one word</strong> as a clue. Choose wisely!

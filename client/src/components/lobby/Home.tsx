@@ -29,28 +29,28 @@ export function Home() {
     <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 gap-6 relative overflow-hidden">
       {/* Decorative veggies */}
       <motion.div
-        className="absolute top-8 left-4 text-5xl opacity-30 select-none"
+        className="absolute top-8 left-4 text-5xl opacity-20 select-none"
         animate={{ y: [0, -10, 0], rotate: [0, 5, 0] }}
         transition={{ duration: 4, repeat: Infinity }}
       >
         🥬
       </motion.div>
       <motion.div
-        className="absolute top-20 right-6 text-4xl opacity-30 select-none"
+        className="absolute top-20 right-6 text-4xl opacity-20 select-none"
         animate={{ y: [0, -8, 0], rotate: [0, -5, 0] }}
         transition={{ duration: 3.5, repeat: Infinity, delay: 0.5 }}
       >
         🥕
       </motion.div>
       <motion.div
-        className="absolute bottom-16 left-8 text-4xl opacity-30 select-none"
+        className="absolute bottom-16 left-8 text-4xl opacity-20 select-none"
         animate={{ y: [0, -6, 0], rotate: [0, 3, 0] }}
         transition={{ duration: 3, repeat: Infinity, delay: 1 }}
       >
         🍅
       </motion.div>
       <motion.div
-        className="absolute bottom-24 right-10 text-5xl opacity-30 select-none"
+        className="absolute bottom-24 right-10 text-5xl opacity-20 select-none"
         animate={{ y: [0, -12, 0], rotate: [0, -3, 0] }}
         transition={{ duration: 4.5, repeat: Infinity, delay: 0.8 }}
       >
@@ -65,10 +65,10 @@ export function Home() {
         className="flex flex-col items-center gap-2"
       >
         <Bowl wordCount={5} />
-        <h1 className="text-4xl md:text-5xl font-black text-leaf-dark tracking-tight">
+        <h1 className="text-4xl md:text-5xl font-black text-cream tracking-tight">
           Salad Bowl
         </h1>
-        <p className="text-soil-light font-semibold text-lg">
+        <p className="text-parchment font-semibold text-lg">
           The ultimate party word game
         </p>
       </motion.div>
