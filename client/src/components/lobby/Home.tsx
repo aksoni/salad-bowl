@@ -91,6 +91,21 @@ export function Home() {
             >
               Join Game
             </Button>
+            {import.meta.env.DEV && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full !text-eggplant-light"
+                onClick={() =>
+                  socket.emit('dev:quickstart', {
+                    playerName: 'Dev',
+                    phase: 'play',
+                  })
+                }
+              >
+                Quick Start (dev)
+              </Button>
+            )}
           </div>
         )}
 

@@ -296,6 +296,62 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     broadcastState(io, room);
   });
 
+  // Dev-only: quick start with bots for testing
+  socket.on('dev:quickstart', ({ playerName, phase = 'play' }) => {
+    const code = generateRoomCode();
+    const room = new Room(code);
+
+    // Add the real player as host
+    const { sessionToken } = room.addPlayer(socket.id, playerName, true);
+    rooms.set(code, room);
+    playerRooms.set(socket.id, code);
+    socket.join(code);
+    socket.emit('game:session', { sessionToken });
+
+    // Add 3 bot players
+    const botNames = ['Bot Alice', 'Bot Bob', 'Bot Carol'];
+    for (const name of botNames) {
+      const botId = `bot-${name.toLowerCase().replace(' ', '-')}-${code}`;
+      room.addPlayer(botId, name, false);
+    }
+
+    // Put real player on team 0 first, bots fill around them
+    room.players[0].teamIndex = 0; // Dev (you)
+    room.players[1].teamIndex = 1; // Bot Alice
+    room.players[2].teamIndex = 0; // Bot Bob (your teammate)
+    room.players[3].teamIndex = 1; // Bot Carol
+
+    // Set a starting letter
+    room.settings.startingLetter = 'S';
+
+    if (phase === 'words') {
+      // Stop at word submission
+      room.phase = 'word-submission';
+      broadcastState(io, room);
+      return;
+    }
+
+    // Submit words for all players (including the real player)
+    const sampleWords = [
+      'Spaghetti', 'Superman', 'Sunflower', 'Skateboard', 'Saxophone',
+      'Snowman', 'Safari', 'Sushi', 'Submarine', 'Strawberry',
+      'Spider', 'Symphony',
+    ];
+    let wordIdx = 0;
+    for (const player of room.players) {
+      const words: string[] = [];
+      for (let i = 0; i < room.settings.wordsPerPlayer; i++) {
+        words.push(sampleWords[wordIdx % sampleWords.length]);
+        wordIdx++;
+      }
+      room.submitWords(player.id, words);
+    }
+
+    // Start the game
+    room.startGame();
+    broadcastState(io, room);
+  });
+
   // Handle disconnect
   socket.on('disconnect', () => {
     const roomCode = playerRooms.get(socket.id);

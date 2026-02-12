@@ -71,6 +71,7 @@ export interface ClientEvents {
   'round:next': () => void;
   'game:playAgain': () => void;
   'score:adjust': (data: { teamIndex: number; delta: number }) => void;
+  'dev:quickstart': (data: { playerName: string; phase?: 'words' | 'play' }) => void;
 }
 
 // Server -> Client events
