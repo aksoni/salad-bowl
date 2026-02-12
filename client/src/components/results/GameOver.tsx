@@ -149,6 +149,106 @@ export function GameOver() {
         </Card>
       )}
 
+      {/* Game Stats */}
+      {gameState.stats && (
+        <>
+          {/* Player Leaderboard */}
+          <Card className="w-full">
+            <h3 className="font-black text-soil mb-3">Player Stats</h3>
+            {[...gameState.stats.playerStats]
+              .sort((a, b) => b.pointsScored - a.pointsScored)
+              .map((ps, i) => {
+                const isMvp =
+                  gameState.stats!.mvp[ps.teamIndex] === ps.playerName;
+                const teamColor =
+                  ps.teamIndex === 0
+                    ? 'text-avocado-dark'
+                    : 'text-tomato-dark';
+                return (
+                  <div
+                    key={ps.playerId}
+                    className="flex items-center justify-between py-2 border-b border-parchment last:border-0"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-soil-light w-5">
+                        {i + 1}.
+                      </span>
+                      <span className={`font-bold ${teamColor}`}>
+                        {ps.playerName}
+                      </span>
+                      {isMvp && (
+                        <span className="text-xs bg-carrot/20 text-carrot-dark font-black px-1.5 py-0.5 rounded-full">
+                          MVP
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-sm">
+                      <span className="font-black text-soil" title="Words scored">
+                        {ps.pointsScored}
+                      </span>
+                      {ps.wordsSkipped > 0 && (
+                        <span
+                          className="text-tomato font-bold"
+                          title="Words skipped"
+                        >
+                          -{ps.wordsSkipped}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+          </Card>
+
+          {/* Awards */}
+          <Card className="w-full">
+            <h3 className="font-black text-soil mb-3">Awards</h3>
+            <div className="flex flex-col gap-2">
+              {gameState.stats.speedDemon && (
+                <div className="flex items-center justify-between py-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">🚀</span>
+                    <span className="font-bold text-soil text-sm">
+                      Speed Demon
+                    </span>
+                  </div>
+                  <span className="text-sm font-bold text-eggplant">
+                    {gameState.stats.speedDemon.playerName} (
+                    {gameState.stats.speedDemon.count} in one turn)
+                  </span>
+                </div>
+              )}
+              {gameState.stats.toughestWord && (
+                <div className="flex items-center justify-between py-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">😰</span>
+                    <span className="font-bold text-soil text-sm">
+                      Toughest Word
+                    </span>
+                  </div>
+                  <span className="text-sm font-bold text-tomato-dark">
+                    {gameState.stats.toughestWord}
+                  </span>
+                </div>
+              )}
+              {gameState.stats.easiestWord && (
+                <div className="flex items-center justify-between py-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">🎯</span>
+                    <span className="font-bold text-soil text-sm">
+                      Easiest Word
+                    </span>
+                  </div>
+                  <span className="text-sm font-bold text-avocado-dark">
+                    {gameState.stats.easiestWord}
+                  </span>
+                </div>
+              )}
+            </div>
+          </Card>
+        </>
+      )}
+
       {isHost && (
         <Button size="lg" className="w-full" onClick={handlePlayAgain}>
           Play Again!

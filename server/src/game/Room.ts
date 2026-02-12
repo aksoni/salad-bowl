@@ -2,6 +2,8 @@ import { nanoid } from 'nanoid';
 import type {
   GamePhase,
   GameState,
+  GameStats,
+  PlayerStats,
   Player,
   RoomSettings,
   Word,
@@ -35,6 +37,15 @@ export class Room {
   sessionTokens = new Map<string, string>();
   // Reverse lookup: playerId -> token
   playerTokens = new Map<string, string>();
+
+  // Stats tracking
+  private playerCorrectCounts = new Map<string, number>();
+  private playerSkipCounts = new Map<string, number>();
+  private playerBestTurns = new Map<string, number>();
+  private wordSkipCounts = new Map<string, number>();
+  private wordGuessedCounts = new Map<string, number>();
+  private currentTurnCorrectCount = 0;
+  stats: GameStats | null = null;
 
   constructor(code: string) {
     this.code = code;
@@ -232,6 +243,7 @@ export class Room {
     if (!this.currentTurn) return;
     this.currentTurn.isActive = true;
     this.currentTurn.isPaused = false;
+    this.currentTurnCorrectCount = 0;
     this.drawNextWord();
   }
 
@@ -258,11 +270,25 @@ export class Room {
   markCorrect(): Word | null {
     if (!this.currentTurn || !this.currentWord) return null;
 
+    const clueGiverId = this.currentTurn.clueGiverId;
+    const wordText = this.currentWord.text;
+
     // Remove word from bowl
     this.bowl = this.bowl.filter((w) => w.id !== this.currentWord!.id);
 
     // Add score
     this.scores[this.currentTurn.teamIndex]++;
+
+    // Track stats
+    this.playerCorrectCounts.set(
+      clueGiverId,
+      (this.playerCorrectCounts.get(clueGiverId) ?? 0) + 1
+    );
+    this.wordGuessedCounts.set(
+      wordText,
+      (this.wordGuessedCounts.get(wordText) ?? 0) + 1
+    );
+    this.currentTurnCorrectCount++;
 
     const guessedWord = this.currentWord;
     this.currentWord = null;
@@ -280,10 +306,23 @@ export class Room {
   skipWord(): void {
     if (!this.currentTurn || !this.currentWord || this.bowl.length <= 1) return;
 
+    const clueGiverId = this.currentTurn.clueGiverId;
+    const wordText = this.currentWord.text;
+
     // -1 penalty for skipping
     this.scores[this.currentTurn.teamIndex] = Math.max(
       0,
       this.scores[this.currentTurn.teamIndex] - 1
+    );
+
+    // Track stats
+    this.playerSkipCounts.set(
+      clueGiverId,
+      (this.playerSkipCounts.get(clueGiverId) ?? 0) + 1
+    );
+    this.wordSkipCounts.set(
+      wordText,
+      (this.wordSkipCounts.get(wordText) ?? 0) + 1
     );
 
     // Move current word to back of bowl
@@ -306,6 +345,13 @@ export class Room {
     this.currentWord = null;
 
     if (this.currentTurn) {
+      // Record best turn for this clue giver
+      const clueGiverId = this.currentTurn.clueGiverId;
+      const prevBest = this.playerBestTurns.get(clueGiverId) ?? 0;
+      if (this.currentTurnCorrectCount > prevBest) {
+        this.playerBestTurns.set(clueGiverId, this.currentTurnCorrectCount);
+      }
+
       this.currentTurn.isActive = false;
       this.currentTurn.isPaused = false;
     }
@@ -321,6 +367,7 @@ export class Room {
     this.currentRound++;
     if (this.currentRound >= this.settings.rounds.length) {
       this.phase = 'game-over';
+      this.stats = this.computeStats();
       return false;
     }
 
@@ -329,6 +376,61 @@ export class Room {
     this.clueGiverRotation = [0, 0];
     this.setupNextTurn();
     return true;
+  }
+
+  private computeStats(): GameStats {
+    // Build player stats
+    const playerStats: PlayerStats[] = this.players.map((p) => ({
+      playerId: p.id,
+      playerName: p.name,
+      teamIndex: p.teamIndex,
+      pointsScored: this.playerCorrectCounts.get(p.id) ?? 0,
+      wordsSkipped: this.playerSkipCounts.get(p.id) ?? 0,
+      bestTurn: this.playerBestTurns.get(p.id) ?? 0,
+    }));
+
+    // MVP per team: highest pointsScored on each team
+    const team0 = playerStats.filter((s) => s.teamIndex === 0);
+    const team1 = playerStats.filter((s) => s.teamIndex === 1);
+    const mvp0 = team0.sort((a, b) => b.pointsScored - a.pointsScored)[0];
+    const mvp1 = team1.sort((a, b) => b.pointsScored - a.pointsScored)[0];
+
+    // Toughest word: most skipped
+    let toughestWord: string | null = null;
+    let maxSkips = 0;
+    for (const [word, skips] of this.wordSkipCounts) {
+      if (skips > maxSkips) {
+        maxSkips = skips;
+        toughestWord = word;
+      }
+    }
+
+    // Easiest word: never skipped, most guessed
+    let easiestWord: string | null = null;
+    let maxGuesses = 0;
+    for (const [word, guesses] of this.wordGuessedCounts) {
+      const skips = this.wordSkipCounts.get(word) ?? 0;
+      if (skips === 0 && guesses > maxGuesses) {
+        maxGuesses = guesses;
+        easiestWord = word;
+      }
+    }
+
+    // Speed demon: player with highest bestTurn
+    let speedDemon: { playerName: string; count: number } | null = null;
+    for (const s of playerStats) {
+      if (s.bestTurn > 0 && (!speedDemon || s.bestTurn > speedDemon.count)) {
+        speedDemon = { playerName: s.playerName, count: s.bestTurn };
+      }
+    }
+
+    return {
+      playerStats,
+      mvp: [mvp0?.playerName ?? '', mvp1?.playerName ?? ''],
+      toughestWord,
+      easiestWord,
+      speedDemon,
+    };
   }
 
   resetForNewGame(): void {
@@ -341,6 +443,13 @@ export class Room {
     this.currentTurn = null;
     this.currentWord = null;
     this.clueGiverRotation = [0, 0];
+    this.stats = null;
+    this.playerCorrectCounts.clear();
+    this.playerSkipCounts.clear();
+    this.playerBestTurns.clear();
+    this.wordSkipCounts.clear();
+    this.wordGuessedCounts.clear();
+    this.currentTurnCorrectCount = 0;
     this.players.forEach((p) => {
       p.wordsSubmitted = false;
     });
@@ -362,6 +471,7 @@ export class Room {
       scores: this.scores,
       currentTurn: this.currentTurn,
       roundScores: this.roundScores,
+      stats: this.stats,
     };
   }
 }

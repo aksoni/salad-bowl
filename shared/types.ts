@@ -39,6 +39,29 @@ export interface CurrentTurn {
   isPaused: boolean;
 }
 
+export interface PlayerStats {
+  playerId: string;
+  playerName: string;
+  teamIndex: number;
+  pointsScored: number;  // words guessed as clue giver
+  wordsSkipped: number;
+  bestTurn: number;       // most words in a single turn
+}
+
+export interface WordStats {
+  wordText: string;
+  timesSkipped: number;
+  timesGuessed: number;   // across all rounds
+}
+
+export interface GameStats {
+  playerStats: PlayerStats[];
+  mvp: [string, string];           // [team0 mvp name, team1 mvp name]
+  toughestWord: string | null;     // most skipped
+  easiestWord: string | null;      // never skipped, most guessed
+  speedDemon: { playerName: string; count: number } | null; // most words in one turn
+}
+
 export interface GameState {
   roomCode: string;
   phase: GamePhase;
@@ -50,6 +73,7 @@ export interface GameState {
   scores: [number, number];
   currentTurn: CurrentTurn | null;
   roundScores: Array<[number, number]>;
+  stats: GameStats | null;
 }
 
 // Client -> Server events
