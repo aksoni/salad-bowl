@@ -1,8 +1,11 @@
+import { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
+import { sounds } from '../../lib/sounds';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { WaitingForHost } from '../ui/WaitingForHost';
 import type { RoundType } from '@shared/types';
 
 const ROUND_LABELS: Record<RoundType, string> = {
@@ -13,6 +16,15 @@ const ROUND_LABELS: Record<RoundType, string> = {
 
 export function RoundSummary() {
   const { gameState, myId } = useGameStore();
+  const playedSound = useRef(false);
+
+  useEffect(() => {
+    if (!playedSound.current) {
+      sounds.roundEnd();
+      playedSound.current = true;
+    }
+  }, []);
+
   if (!gameState) return null;
 
   const isHost = gameState.players.find((p) => p.id === myId)?.isHost;
@@ -90,11 +102,7 @@ export function RoundSummary() {
         </Button>
       )}
 
-      {!isHost && (
-        <p className="text-soil-light font-semibold text-center">
-          Waiting for host...
-        </p>
-      )}
+      {!isHost && <WaitingForHost />}
     </div>
   );
 }

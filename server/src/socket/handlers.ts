@@ -12,6 +12,11 @@ const playerRooms = new Map<string, string>(); // socketId -> roomCode
 const disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const DISCONNECT_GRACE_PERIOD = 2 * 60 * 1000; // 2 minutes
+const ROOM_CLEANUP_INTERVAL = 5 * 60 * 1000; // 5 minutes
+const ROOM_INACTIVE_THRESHOLD = 30 * 60 * 1000; // 30 minutes
+
+const ALLOWED_EMOJIS = ['🔥', '👏', '😂', '😮', '💀', '🎉'];
+const reactionTimestamps = new Map<string, number[]>(); // socketId -> timestamps
 
 function generateRoomCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -202,11 +207,45 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     broadcastState(io, room);
   });
 
+  socket.on('teams:rename', ({ teamIndex, name }) => {
+    const room = getRoomForPlayer(socket.id);
+    if (!room || !isHost(socket.id, room)) return;
+
+    room.renameTeam(teamIndex, name);
+    broadcastState(io, room);
+  });
+
+  socket.on('reaction:send', ({ emoji }) => {
+    const room = getRoomForPlayer(socket.id);
+    if (!room || room.phase !== 'playing') return;
+    if (!ALLOWED_EMOJIS.includes(emoji)) return;
+
+    // Rate limit: max 2 per second per player
+    const now = Date.now();
+    const timestamps = reactionTimestamps.get(socket.id) ?? [];
+    const recent = timestamps.filter((t) => now - t < 1000);
+    if (recent.length >= 2) return;
+    recent.push(now);
+    reactionTimestamps.set(socket.id, recent);
+
+    const player = room.getPlayer(socket.id);
+    if (!player) return;
+
+    io.to(room.code).emit('reaction:broadcast', {
+      emoji,
+      playerName: player.name,
+    });
+  });
+
   socket.on('words:submit', ({ words }) => {
     const room = getRoomForPlayer(socket.id);
     if (!room || room.phase !== 'word-submission') return;
 
-    room.submitWords(socket.id, words);
+    const result = room.submitWords(socket.id, words);
+    if (!result.success) {
+      socket.emit('game:error', { message: result.error! });
+      return;
+    }
     broadcastState(io, room);
   });
 
@@ -429,4 +468,20 @@ function getRoomForPlayer(socketId: string): Room | undefined {
 function isHost(socketId: string, room: Room): boolean {
   const player = room.getPlayer(socketId);
   return player?.isHost ?? false;
+}
+
+export function startRoomCleanup(): void {
+  setInterval(() => {
+    const now = Date.now();
+    for (const [code, room] of rooms) {
+      if (
+        !room.hasConnectedPlayers() &&
+        now - room.lastActivity > ROOM_INACTIVE_THRESHOLD
+      ) {
+        if (room.turnTimer) clearInterval(room.turnTimer);
+        rooms.delete(code);
+        console.log(`Cleaned up inactive room: ${code}`);
+      }
+    }
+  }, ROOM_CLEANUP_INTERVAL);
 }

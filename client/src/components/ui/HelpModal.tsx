@@ -1,8 +1,23 @@
+import { useEffect, useCallback } from 'react';
 import { motion } from 'motion/react';
 import { useGameStore } from '../../store/gameStore';
 
 export function HelpModal() {
   const { showHelp, setShowHelp } = useGameStore();
+
+  const handleEscape = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowHelp(false);
+    },
+    [setShowHelp]
+  );
+
+  useEffect(() => {
+    if (showHelp) {
+      document.addEventListener('keydown', handleEscape);
+      return () => document.removeEventListener('keydown', handleEscape);
+    }
+  }, [showHelp, handleEscape]);
 
   if (!showHelp) return null;
 
@@ -13,6 +28,9 @@ export function HelpModal() {
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40"
       onClick={() => setShowHelp(false)}
+      role="dialog"
+      aria-modal="true"
+      aria-label="How to Play"
     >
       <motion.div
         initial={{ y: 100 }}
@@ -26,6 +44,7 @@ export function HelpModal() {
           <button
             onClick={() => setShowHelp(false)}
             className="w-8 h-8 rounded-full bg-parchment flex items-center justify-center font-bold text-soil cursor-pointer hover:bg-cream-dark transition-colors"
+            aria-label="Close help"
           >
             ✕
           </button>

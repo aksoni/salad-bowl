@@ -22,7 +22,8 @@ export function Lobby() {
   const isHost = gameState.players.find((p) => p.id === myId)?.isHost;
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(gameState.roomCode);
+    const url = `${window.location.origin}/join/${gameState.roomCode}`;
+    navigator.clipboard.writeText(url);
   };
 
   const handleStartTeams = () => {
@@ -54,7 +55,7 @@ export function Lobby() {
         >
           {gameState.roomCode}
         </button>
-        <p className="text-xs text-soil-light mt-1">Tap to copy</p>
+        <p className="text-xs text-soil-light mt-1">Tap to copy link</p>
       </motion.div>
 
       {/* Players */}
@@ -140,6 +141,7 @@ function SettingsPanel({
                 )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
+              aria-label="Decrease words per player"
             >
               -
             </button>
@@ -154,6 +156,7 @@ function SettingsPanel({
                 )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
+              aria-label="Increase words per player"
             >
               +
             </button>
@@ -172,6 +175,7 @@ function SettingsPanel({
                 )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
+              aria-label="Decrease turn duration"
             >
               -
             </button>
@@ -186,6 +190,7 @@ function SettingsPanel({
                 )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
+              aria-label="Increase turn duration"
             >
               +
             </button>

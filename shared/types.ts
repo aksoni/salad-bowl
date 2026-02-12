@@ -95,6 +95,8 @@ export interface ClientEvents {
   'round:next': () => void;
   'game:playAgain': () => void;
   'score:adjust': (data: { teamIndex: number; delta: number }) => void;
+  'teams:rename': (data: { teamIndex: number; name: string }) => void;
+  'reaction:send': (data: { emoji: string }) => void;
   'dev:quickstart': (data: { playerName: string; phase?: 'words' | 'play' }) => void;
 }
 
@@ -105,4 +107,5 @@ export interface ServerEvents {
   'game:session': (data: { sessionToken: string }) => void;
   'turn:word': (data: { word: string }) => void;
   'turn:tick': (data: { timeRemaining: number }) => void;
+  'reaction:broadcast': (data: { emoji: string; playerName: string }) => void;
 }

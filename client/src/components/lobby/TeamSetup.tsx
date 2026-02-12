@@ -1,9 +1,60 @@
+import { useState } from 'react';
 import { motion } from 'motion/react';
 import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
+
+function EditableTeamName({
+  teamIndex,
+  name,
+  isHost,
+  colorClass,
+}: {
+  teamIndex: number;
+  name: string;
+  isHost: boolean;
+  colorClass: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(name);
+
+  const save = () => {
+    const trimmed = draft.trim().slice(0, 24);
+    if (trimmed && trimmed !== name) {
+      socket.emit('teams:rename', { teamIndex, name: trimmed });
+    } else {
+      setDraft(name);
+    }
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <input
+        className={`font-black text-center mb-3 w-full bg-transparent border-b-2 border-current outline-none text-base ${colorClass}`}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value.slice(0, 24))}
+        onBlur={save}
+        onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
+        maxLength={24}
+        autoFocus
+      />
+    );
+  }
+
+  return (
+    <h3
+      className={`font-black text-center mb-3 ${colorClass} ${isHost ? 'cursor-pointer hover:opacity-70' : ''}`}
+      onClick={() => { if (isHost) { setDraft(name); setEditing(true); } }}
+      title={isHost ? 'Click to rename' : undefined}
+    >
+      {name}
+      {isHost && <span className="ml-1 text-xs opacity-50">✏️</span>}
+    </h3>
+  );
+}
 
 export function TeamSetup() {
   const { gameState, myId } = useGameStore();
@@ -38,9 +89,12 @@ export function TeamSetup() {
       <div className="grid grid-cols-2 gap-3 w-full">
         {/* Team Avocado */}
         <Card className="!bg-avocado/10 !border-avocado/30">
-          <h3 className="font-black text-avocado-dark text-center mb-3">
-            {gameState.teams[0]}
-          </h3>
+          <EditableTeamName
+            teamIndex={0}
+            name={gameState.teams[0]}
+            isHost={!!isHost}
+            colorClass="text-avocado-dark"
+          />
           <div className="flex flex-col gap-2">
             {team0.map((player) => (
               <motion.div
@@ -62,6 +116,7 @@ export function TeamSetup() {
                     onClick={() => handleSwap(player.id, 1)}
                     className="text-xs font-bold text-tomato hover:text-tomato-dark cursor-pointer ml-1 shrink-0"
                     title={`Move to ${gameState.teams[1]}`}
+                    aria-label={`Move ${player.name} to ${gameState.teams[1]}`}
                   >
                     →
                   </button>
@@ -78,9 +133,12 @@ export function TeamSetup() {
 
         {/* Team Tomato */}
         <Card className="!bg-tomato/10 !border-tomato/30">
-          <h3 className="font-black text-tomato-dark text-center mb-3">
-            {gameState.teams[1]}
-          </h3>
+          <EditableTeamName
+            teamIndex={1}
+            name={gameState.teams[1]}
+            isHost={!!isHost}
+            colorClass="text-tomato-dark"
+          />
           <div className="flex flex-col gap-2">
             {team1.map((player) => (
               <motion.div
@@ -93,6 +151,7 @@ export function TeamSetup() {
                     onClick={() => handleSwap(player.id, 0)}
                     className="text-xs font-bold text-avocado-dark hover:text-avocado cursor-pointer mr-1 shrink-0"
                     title={`Move to ${gameState.teams[0]}`}
+                    aria-label={`Move ${player.name} to ${gameState.teams[0]}`}
                   >
                     ←
                   </button>

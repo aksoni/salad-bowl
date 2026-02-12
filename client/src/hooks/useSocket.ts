@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { socket } from '../lib/socket';
 import { useGameStore } from '../store/gameStore';
+import { getRoomCodeFromURL, setRoomCodeInURL } from '../lib/router';
 
 export function useSocket() {
   const { setGameState, setCurrentWord, setError, setMyId, setSessionToken } =
@@ -14,15 +15,21 @@ export function useSocket() {
         setMyId(socket.id);
       }
 
-      // Attempt to rejoin if we have a saved session token
+      // If URL has a room code that differs from our session, clear stale session
+      const urlCode = getRoomCodeFromURL();
       const savedToken = useGameStore.getState().sessionToken;
-      if (savedToken) {
+      if (urlCode && savedToken) {
+        // We'll try to rejoin; if the session's room differs from URL, the
+        // game:state handler will update the URL anyway
+        socket.emit('room:rejoin', { sessionToken: savedToken });
+      } else if (savedToken) {
         socket.emit('room:rejoin', { sessionToken: savedToken });
       }
     });
 
     socket.on('game:state', (state) => {
       setGameState(state);
+      setRoomCodeInURL(state.roomCode);
     });
 
     socket.on('game:session', ({ sessionToken: token }) => {

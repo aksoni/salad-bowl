@@ -2,7 +2,7 @@ import express from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import type { ClientEvents, ServerEvents } from '../../shared/types.js';
-import { registerHandlers } from './socket/handlers.js';
+import { registerHandlers, startRoomCleanup } from './socket/handlers.js';
 
 const app = express();
 const httpServer = createServer(app);
@@ -22,6 +22,8 @@ io.on('connection', (socket) => {
     console.log(`Player disconnected: ${socket.id}`);
   });
 });
+
+startRoomCleanup();
 
 const PORT = process.env.PORT || 3001;
 httpServer.listen(PORT, () => {

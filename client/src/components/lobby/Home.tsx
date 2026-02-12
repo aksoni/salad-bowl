@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { socket } from '../../lib/socket';
+import { getRoomCodeFromURL, clearRoomCodeFromURL } from '../../lib/router';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Bowl } from '../ui/Bowl';
 
 export function Home() {
-  const [view, setView] = useState<'home' | 'create' | 'join'>('home');
+  const urlCode = getRoomCodeFromURL();
+  const [view, setView] = useState<'home' | 'create' | 'join'>(urlCode ? 'join' : 'home');
   const [playerName, setPlayerName] = useState('');
-  const [roomCode, setRoomCode] = useState('');
+  const [roomCode, setRoomCode] = useState(urlCode ?? '');
 
   const handleCreate = () => {
     if (!playerName.trim()) return;
@@ -131,7 +133,7 @@ export function Home() {
               variant="ghost"
               size="sm"
               className="w-full"
-              onClick={() => setView('home')}
+              onClick={() => { clearRoomCodeFromURL(); setView('home'); }}
             >
               Back
             </Button>
@@ -169,7 +171,7 @@ export function Home() {
               variant="ghost"
               size="sm"
               className="w-full"
-              onClick={() => setView('home')}
+              onClick={() => { clearRoomCodeFromURL(); setRoomCode(''); setView('home'); }}
             >
               Back
             </Button>

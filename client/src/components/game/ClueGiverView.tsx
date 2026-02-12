@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
+import { sounds } from '../../lib/sounds';
 import { Button } from '../ui/Button';
 import { Timer } from '../ui/Timer';
 import { Bowl } from '../ui/Bowl';
@@ -9,6 +11,8 @@ import { ScoreDisplay } from '../ui/ScoreDisplay';
 
 export function ClueGiverView() {
   const { gameState, currentWord } = useGameStore();
+  const lastAction = useRef<'correct' | 'skip' | null>(null);
+
   if (!gameState || !gameState.currentTurn) return null;
 
   const { isActive, isPaused, timeRemaining } = gameState.currentTurn;
@@ -18,10 +22,14 @@ export function ClueGiverView() {
   };
 
   const handleCorrect = () => {
+    lastAction.current = 'correct';
+    sounds.correct();
     socket.emit('turn:correct', undefined as never);
   };
 
   const handleSkip = () => {
+    lastAction.current = 'skip';
+    sounds.skip();
     socket.emit('turn:skip', undefined as never);
   };
 
@@ -57,6 +65,8 @@ export function ClueGiverView() {
     );
   }
 
+  const action = lastAction.current;
+
   return (
     <div className="flex-1 flex flex-col items-center gap-4 w-full">
       {/* Timer & Bowl count */}
@@ -74,10 +84,22 @@ export function ClueGiverView() {
       <AnimatePresence mode="wait">
         <motion.div
           key={currentWord}
-          initial={{ scale: 0.8, opacity: 0, y: 20 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.8, opacity: 0, y: -20 }}
-          transition={{ duration: 0.3 }}
+          initial={
+            action === 'correct'
+              ? { y: 40, opacity: 0, scale: 0.9 }
+              : action === 'skip'
+                ? { x: 60, opacity: 0, rotate: 2 }
+                : { scale: 0.8, opacity: 0, y: 20 }
+          }
+          animate={{ y: 0, x: 0, opacity: 1, scale: 1, rotate: 0 }}
+          exit={
+            action === 'correct'
+              ? { y: -80, opacity: 0, scale: 0.8 }
+              : action === 'skip'
+                ? { x: -80, opacity: 0, rotate: -3 }
+                : { scale: 0.8, opacity: 0, y: -20 }
+          }
+          transition={{ duration: 0.25 }}
           className="w-full"
         >
           <Card variant="elevated" className="text-center !py-10">
@@ -93,13 +115,13 @@ export function ClueGiverView() {
         <Button
           variant="danger"
           size="lg"
-          className="w-full"
+          className="w-full min-h-[56px]"
           onClick={handleSkip}
           disabled={gameState.bowlCount <= 1}
         >
           Skip (-1)
         </Button>
-        <Button size="lg" className="w-full !text-xl" onClick={handleCorrect}>
+        <Button size="lg" className="w-full !text-xl min-h-[56px]" onClick={handleCorrect}>
           Got it!
         </Button>
       </div>

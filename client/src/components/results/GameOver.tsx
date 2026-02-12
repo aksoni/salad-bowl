@@ -4,6 +4,7 @@ import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { WaitingForHost } from '../ui/WaitingForHost';
 
 const VEGGIE_CONFETTI = ['🥬', '🥕', '🍅', '🥑', '🌽', '🫑', '🥒', '🍆'];
 
@@ -254,6 +255,8 @@ export function GameOver() {
           Play Again!
         </Button>
       )}
+
+      {!isHost && <WaitingForHost />}
     </div>
   );
 }

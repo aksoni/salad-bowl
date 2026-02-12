@@ -17,7 +17,7 @@ export function Input({ label, error, className = '', ...props }: InputProps) {
         } ${className}`}
         {...props}
       />
-      {error && <p className="text-sm text-tomato font-semibold">{error}</p>}
+      {error && <p className="text-sm text-tomato-dark font-semibold">{error}</p>}
     </div>
   );
 }

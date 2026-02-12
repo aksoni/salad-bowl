@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { GameState } from '@shared/types';
+import { clearRoomCodeFromURL } from '../lib/router';
 
 interface GameStore {
   gameState: GameState | null;
@@ -37,6 +38,7 @@ export const useGameStore = create<GameStore>((set) => ({
   setShowHelp: (showHelp) => set({ showHelp }),
   reset: () => {
     localStorage.removeItem(STORAGE_KEY);
+    clearRoomCodeFromURL();
     set({ gameState: null, currentWord: null, error: null, sessionToken: null });
   },
 }));

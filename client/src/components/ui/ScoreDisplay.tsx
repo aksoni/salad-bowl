@@ -18,7 +18,7 @@ export function ScoreDisplay({ compact = false }: ScoreDisplayProps) {
 
   if (compact) {
     return (
-      <div className="flex gap-4 text-center items-end">
+      <div className="flex gap-4 text-center items-end" aria-live="polite">
         <div>
           <p className="text-xs font-bold text-avocado-dark">{gameState.teams[0]}</p>
           <p className="text-2xl font-black text-avocado-dark">{gameState.scores[0]}</p>
@@ -33,7 +33,7 @@ export function ScoreDisplay({ compact = false }: ScoreDisplayProps) {
   }
 
   return (
-    <div className="flex gap-6 text-center items-end">
+    <div className="flex gap-6 text-center items-end" aria-live="polite">
       <div>
         <p className="text-xs font-bold text-avocado-dark">{gameState.teams[0]}</p>
         <p className="text-2xl font-black text-avocado-dark">{gameState.scores[0]}</p>
@@ -42,12 +42,14 @@ export function ScoreDisplay({ compact = false }: ScoreDisplayProps) {
             <button
               onClick={() => handleAdjust(0, -1)}
               className="w-6 h-6 rounded-full bg-parchment text-xs font-bold text-soil hover:bg-cream-dark cursor-pointer"
+              aria-label={`Decrease ${gameState.teams[0]} score`}
             >
               -
             </button>
             <button
               onClick={() => handleAdjust(0, 1)}
               className="w-6 h-6 rounded-full bg-parchment text-xs font-bold text-soil hover:bg-cream-dark cursor-pointer"
+              aria-label={`Increase ${gameState.teams[0]} score`}
             >
               +
             </button>
@@ -63,12 +65,14 @@ export function ScoreDisplay({ compact = false }: ScoreDisplayProps) {
             <button
               onClick={() => handleAdjust(1, -1)}
               className="w-6 h-6 rounded-full bg-parchment text-xs font-bold text-soil hover:bg-cream-dark cursor-pointer"
+              aria-label={`Decrease ${gameState.teams[1]} score`}
             >
               -
             </button>
             <button
               onClick={() => handleAdjust(1, 1)}
               className="w-6 h-6 rounded-full bg-parchment text-xs font-bold text-soil hover:bg-cream-dark cursor-pointer"
+              aria-label={`Increase ${gameState.teams[1]} score`}
             >
               +
             </button>

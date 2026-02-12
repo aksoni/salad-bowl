@@ -1,0 +1,79 @@
+const MUTE_KEY = 'salad-bowl-muted';
+
+let audioCtx: AudioContext | null = null;
+let muted = localStorage.getItem(MUTE_KEY) === 'true';
+
+function getCtx(): AudioContext {
+  if (!audioCtx) {
+    audioCtx = new AudioContext();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playTone(
+  frequency: number,
+  duration: number,
+  type: OscillatorType = 'sine',
+  gain = 0.15,
+  delay = 0
+): void {
+  if (muted) return;
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const vol = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = frequency;
+  vol.gain.value = gain;
+  vol.gain.setTargetAtTime(0, ctx.currentTime + delay + duration * 0.7, duration * 0.15);
+  osc.connect(vol);
+  vol.connect(ctx.destination);
+  osc.start(ctx.currentTime + delay);
+  osc.stop(ctx.currentTime + delay + duration);
+}
+
+export const sounds = {
+  correct() {
+    playTone(523, 0.1, 'sine', 0.12);
+    playTone(659, 0.1, 'sine', 0.12, 0.08);
+    playTone(784, 0.15, 'sine', 0.12, 0.16);
+  },
+
+  skip() {
+    playTone(200, 0.2, 'sawtooth', 0.08);
+    playTone(160, 0.2, 'sawtooth', 0.06, 0.1);
+  },
+
+  timerBeep() {
+    playTone(880, 0.08, 'square', 0.1);
+  },
+
+  roundEnd() {
+    playTone(523, 0.15, 'sine', 0.1);
+    playTone(659, 0.15, 'sine', 0.1, 0.12);
+    playTone(784, 0.15, 'sine', 0.1, 0.24);
+    playTone(1047, 0.3, 'sine', 0.12, 0.36);
+  },
+
+  turnStart() {
+    playTone(660, 0.12, 'sine', 0.08);
+    playTone(880, 0.15, 'sine', 0.08, 0.1);
+  },
+
+  timesUp() {
+    playTone(600, 0.15, 'square', 0.1);
+    playTone(450, 0.15, 'square', 0.1, 0.12);
+    playTone(300, 0.25, 'square', 0.08, 0.24);
+  },
+};
+
+export function isMuted(): boolean {
+  return muted;
+}
+
+export function setMuted(value: boolean): void {
+  muted = value;
+  localStorage.setItem(MUTE_KEY, String(value));
+}

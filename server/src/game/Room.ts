@@ -46,12 +46,18 @@ export class Room {
   private wordGuessedCounts = new Map<string, number>();
   private currentTurnCorrectCount = 0;
   stats: GameStats | null = null;
+  lastActivity: number = Date.now();
 
   constructor(code: string) {
     this.code = code;
   }
 
+  touch(): void {
+    this.lastActivity = Date.now();
+  }
+
   addPlayer(id: string, name: string, isHost: boolean): { player: Player; sessionToken: string } {
+    this.touch();
     const avatarSeed = nanoid(10);
     const player: Player = {
       id,
@@ -168,9 +174,20 @@ export class Room {
     return this.players.filter((p) => p.teamIndex === teamIndex && p.connected);
   }
 
-  submitWords(playerId: string, wordTexts: string[]): void {
+  submitWords(playerId: string, wordTexts: string[]): { success: boolean; error?: string } {
+    this.touch();
     const player = this.getPlayer(playerId);
-    if (!player) return;
+    if (!player) return { success: false, error: 'Player not found' };
+
+    // Server-side starting letter validation
+    if (this.settings.startingLetter) {
+      const letter = this.settings.startingLetter.toUpperCase();
+      for (const w of wordTexts) {
+        if (!w.trim().toUpperCase().startsWith(letter)) {
+          return { success: false, error: `All words must start with the letter "${letter}"` };
+        }
+      }
+    }
 
     // Remove any previously submitted words by this player
     this.words = this.words.filter((w) => w.submittedBy !== playerId);
@@ -183,13 +200,24 @@ export class Room {
 
     this.words.push(...newWords);
     player.wordsSubmitted = true;
+    return { success: true };
   }
 
   allWordsSubmitted(): boolean {
     return this.players.every((p) => p.wordsSubmitted);
   }
 
+  renameTeam(teamIndex: number, name: string): void {
+    if (this.phase !== 'teams') return;
+    if (teamIndex !== 0 && teamIndex !== 1) return;
+    const trimmed = name.trim().slice(0, 24);
+    if (!trimmed) return;
+    this.touch();
+    this.teams[teamIndex] = trimmed;
+  }
+
   startGame(): void {
+    this.touch();
     this.phase = 'playing';
     this.currentRound = 0;
     this.scores = [0, 0];
@@ -240,6 +268,7 @@ export class Room {
   }
 
   startTurn(): void {
+    this.touch();
     if (!this.currentTurn) return;
     this.currentTurn.isActive = true;
     this.currentTurn.isPaused = false;
@@ -268,6 +297,7 @@ export class Room {
   }
 
   markCorrect(): Word | null {
+    this.touch();
     if (!this.currentTurn || !this.currentWord) return null;
 
     const clueGiverId = this.currentTurn.clueGiverId;
@@ -304,6 +334,7 @@ export class Room {
   }
 
   skipWord(): void {
+    this.touch();
     if (!this.currentTurn || !this.currentWord || this.bowl.length <= 1) return;
 
     const clueGiverId = this.currentTurn.clueGiverId;
@@ -434,6 +465,7 @@ export class Room {
   }
 
   resetForNewGame(): void {
+    this.touch();
     this.phase = 'lobby';
     this.words = [];
     this.bowl = [];
