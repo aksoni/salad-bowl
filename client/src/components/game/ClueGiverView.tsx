@@ -5,12 +5,13 @@ import { Button } from '../ui/Button';
 import { Timer } from '../ui/Timer';
 import { Bowl } from '../ui/Bowl';
 import { Card } from '../ui/Card';
+import { ScoreDisplay } from '../ui/ScoreDisplay';
 
 export function ClueGiverView() {
   const { gameState, currentWord } = useGameStore();
   if (!gameState || !gameState.currentTurn) return null;
 
-  const { isActive, timeRemaining } = gameState.currentTurn;
+  const { isActive, isPaused, timeRemaining } = gameState.currentTurn;
 
   const handleStart = () => {
     socket.emit('turn:start', undefined as never);
@@ -24,12 +25,27 @@ export function ClueGiverView() {
     socket.emit('turn:skip', undefined as never);
   };
 
+  if (isPaused) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full">
+        <Card variant="elevated" className="text-center w-full">
+          <p className="text-lg font-bold text-carrot">Game Paused</p>
+          <p className="text-sm text-soil-light mt-1">
+            A player disconnected. Waiting for them to rejoin...
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
   if (!isActive) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full">
         <Bowl wordCount={gameState.bowlCount} />
         <Card variant="elevated" className="text-center w-full">
-          <p className="text-lg font-bold text-eggplant mb-1">You're the Clue Giver!</p>
+          <p className="text-lg font-bold text-eggplant mb-1">
+            You're the Clue Giver!
+          </p>
           <p className="text-sm text-soil-light">
             {gameState.bowlCount} words in the bowl
           </p>
@@ -81,25 +97,14 @@ export function ClueGiverView() {
           onClick={handleSkip}
           disabled={gameState.bowlCount <= 1}
         >
-          Skip
+          Skip (-1)
         </Button>
         <Button size="lg" className="w-full !text-xl" onClick={handleCorrect}>
           Got it!
         </Button>
       </div>
 
-      {/* Score */}
-      <div className="flex gap-6 text-center">
-        <div>
-          <p className="text-xs font-bold text-avocado-dark">{gameState.teams[0]}</p>
-          <p className="text-2xl font-black text-avocado-dark">{gameState.scores[0]}</p>
-        </div>
-        <div className="text-soil-light font-bold self-end">vs</div>
-        <div>
-          <p className="text-xs font-bold text-tomato-dark">{gameState.teams[1]}</p>
-          <p className="text-2xl font-black text-tomato-dark">{gameState.scores[1]}</p>
-        </div>
-      </div>
+      <ScoreDisplay />
     </div>
   );
 }

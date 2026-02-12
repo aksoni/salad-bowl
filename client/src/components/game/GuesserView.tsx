@@ -3,6 +3,7 @@ import { useGameStore } from '../../store/gameStore';
 import { Timer } from '../ui/Timer';
 import { Bowl } from '../ui/Bowl';
 import { Card } from '../ui/Card';
+import { ScoreDisplay } from '../ui/ScoreDisplay';
 
 interface GuesserViewProps {
   isMyTeam: boolean;
@@ -12,8 +13,21 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
   const { gameState } = useGameStore();
   if (!gameState || !gameState.currentTurn) return null;
 
-  const { isActive, timeRemaining, clueGiverId } = gameState.currentTurn;
+  const { isActive, isPaused, timeRemaining, clueGiverId } = gameState.currentTurn;
   const clueGiver = gameState.players.find((p) => p.id === clueGiverId);
+
+  if (isPaused) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full">
+        <Card variant="elevated" className="text-center w-full">
+          <p className="text-lg font-bold text-carrot">Game Paused</p>
+          <p className="text-sm text-soil-light mt-1">
+            A player disconnected. Waiting for them to rejoin...
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   if (!isActive) {
     return (
@@ -77,17 +91,8 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
         </Card>
       </motion.div>
 
-      {/* Score */}
-      <div className="flex gap-6 text-center mt-auto">
-        <div>
-          <p className="text-xs font-bold text-avocado-dark">{gameState.teams[0]}</p>
-          <p className="text-2xl font-black text-avocado-dark">{gameState.scores[0]}</p>
-        </div>
-        <div className="text-soil-light font-bold self-end">vs</div>
-        <div>
-          <p className="text-xs font-bold text-tomato-dark">{gameState.teams[1]}</p>
-          <p className="text-2xl font-black text-tomato-dark">{gameState.scores[1]}</p>
-        </div>
+      <div className="mt-auto">
+        <ScoreDisplay compact />
       </div>
     </div>
   );

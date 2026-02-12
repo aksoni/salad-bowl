@@ -4,7 +4,6 @@ import type {
   GameState,
   Player,
   RoomSettings,
-  RoundType,
   Word,
   CurrentTurn,
 } from '../../../shared/types.js';
@@ -30,30 +29,92 @@ export class Room {
   currentTurn: CurrentTurn | null = null;
   turnTimer: ReturnType<typeof setInterval> | null = null;
   currentWord: Word | null = null;
-  clueGiverRotation: [number, number] = [0, 0]; // index into each team's player list
+  clueGiverRotation: [number, number] = [0, 0];
+
+  // Session tokens for reconnection: token -> playerId (original)
+  sessionTokens = new Map<string, string>();
+  // Reverse lookup: playerId -> token
+  playerTokens = new Map<string, string>();
 
   constructor(code: string) {
     this.code = code;
   }
 
-  addPlayer(id: string, name: string, isHost: boolean): Player {
+  addPlayer(id: string, name: string, isHost: boolean): { player: Player; sessionToken: string } {
+    const avatarSeed = nanoid(10);
     const player: Player = {
       id,
       name,
       teamIndex: 0,
       isHost,
       wordsSubmitted: false,
+      avatarSeed,
+      connected: true,
     };
     this.players.push(player);
-    return player;
+
+    // Generate session token
+    const sessionToken = nanoid(24);
+    this.sessionTokens.set(sessionToken, id);
+    this.playerTokens.set(id, sessionToken);
+
+    return { player, sessionToken };
   }
 
+  // Mark player as disconnected instead of removing (for reconnection)
+  disconnectPlayer(id: string): void {
+    const player = this.getPlayer(id);
+    if (player) {
+      player.connected = false;
+    }
+  }
+
+  // Fully remove a disconnected player (cleanup)
   removePlayer(id: string): void {
+    const token = this.playerTokens.get(id);
+    if (token) {
+      this.sessionTokens.delete(token);
+      this.playerTokens.delete(id);
+    }
     this.players = this.players.filter((p) => p.id !== id);
     // If host left, assign new host
     if (this.players.length > 0 && !this.players.some((p) => p.isHost)) {
-      this.players[0].isHost = true;
+      const connected = this.players.find((p) => p.connected);
+      if (connected) connected.isHost = true;
+      else this.players[0].isHost = true;
     }
+  }
+
+  // Reconnect a player using session token, returns the player or null
+  reconnectPlayer(sessionToken: string, newSocketId: string): Player | null {
+    const oldId = this.sessionTokens.get(sessionToken);
+    if (!oldId) return null;
+
+    const player = this.players.find((p) => p.id === oldId);
+    if (!player) return null;
+
+    // Update mappings
+    this.sessionTokens.delete(sessionToken);
+    this.playerTokens.delete(oldId);
+
+    const newToken = nanoid(24);
+    this.sessionTokens.set(newToken, newSocketId);
+    this.playerTokens.set(newSocketId, newToken);
+
+    // Update player
+    player.id = newSocketId;
+    player.connected = true;
+
+    // If this player was the clue giver, update the turn reference
+    if (this.currentTurn && this.currentTurn.clueGiverId === oldId) {
+      this.currentTurn.clueGiverId = newSocketId;
+    }
+
+    return player;
+  }
+
+  getNewSessionToken(playerId: string): string | null {
+    return this.playerTokens.get(playerId) ?? null;
   }
 
   getPlayer(id: string): Player | undefined {
@@ -64,7 +125,13 @@ export class Room {
     return this.players.find((p) => p.isHost);
   }
 
+  hasConnectedPlayers(): boolean {
+    return this.players.some((p) => p.connected);
+  }
+
   updateSettings(settings: Partial<RoomSettings>): void {
+    // Only allow settings changes in lobby phase
+    if (this.phase !== 'lobby') return;
     this.settings = { ...this.settings, ...settings };
   }
 
@@ -84,6 +151,10 @@ export class Room {
 
   getTeamPlayers(teamIndex: number): Player[] {
     return this.players.filter((p) => p.teamIndex === teamIndex);
+  }
+
+  getConnectedTeamPlayers(teamIndex: number): Player[] {
+    return this.players.filter((p) => p.teamIndex === teamIndex && p.connected);
   }
 
   submitWords(playerId: string, wordTexts: string[]): void {
@@ -127,7 +198,20 @@ export class Room {
       ? (this.currentTurn.teamIndex + 1) % 2
       : 0;
 
-    const teamPlayers = this.getTeamPlayers(teamIndex);
+    const teamPlayers = this.getConnectedTeamPlayers(teamIndex);
+    if (teamPlayers.length === 0) {
+      // If no connected players on this team, try the other team
+      const otherTeam = this.getConnectedTeamPlayers((teamIndex + 1) % 2);
+      if (otherTeam.length === 0) return;
+      // Skip to other team
+      return this.setupTurnForTeam((teamIndex + 1) % 2);
+    }
+
+    this.setupTurnForTeam(teamIndex);
+  }
+
+  private setupTurnForTeam(teamIndex: number): void {
+    const teamPlayers = this.getConnectedTeamPlayers(teamIndex);
     if (teamPlayers.length === 0) return;
 
     const rotationIndex = this.clueGiverRotation[teamIndex] % teamPlayers.length;
@@ -139,6 +223,7 @@ export class Room {
       clueGiverId: clueGiver.id,
       timeRemaining: this.settings.turnDuration,
       isActive: false,
+      isPaused: false,
     };
     this.currentWord = null;
   }
@@ -146,7 +231,22 @@ export class Room {
   startTurn(): void {
     if (!this.currentTurn) return;
     this.currentTurn.isActive = true;
+    this.currentTurn.isPaused = false;
     this.drawNextWord();
+  }
+
+  pauseTurn(): void {
+    if (!this.currentTurn) return;
+    this.currentTurn.isPaused = true;
+    if (this.turnTimer) {
+      clearInterval(this.turnTimer);
+      this.turnTimer = null;
+    }
+  }
+
+  resumeTurn(): void {
+    if (!this.currentTurn) return;
+    this.currentTurn.isPaused = false;
   }
 
   drawNextWord(): Word | null {
@@ -178,13 +278,24 @@ export class Room {
   }
 
   skipWord(): void {
-    if (!this.currentWord || this.bowl.length <= 1) return;
+    if (!this.currentTurn || !this.currentWord || this.bowl.length <= 1) return;
+
+    // -1 penalty for skipping
+    this.scores[this.currentTurn.teamIndex] = Math.max(
+      0,
+      this.scores[this.currentTurn.teamIndex] - 1
+    );
 
     // Move current word to back of bowl
     this.bowl = this.bowl.filter((w) => w.id !== this.currentWord!.id);
     this.bowl.push(this.currentWord);
 
     this.drawNextWord();
+  }
+
+  adjustScore(teamIndex: number, delta: number): void {
+    if (teamIndex !== 0 && teamIndex !== 1) return;
+    this.scores[teamIndex] = Math.max(0, this.scores[teamIndex] + delta);
   }
 
   endTurn(): void {
@@ -196,6 +307,7 @@ export class Room {
 
     if (this.currentTurn) {
       this.currentTurn.isActive = false;
+      this.currentTurn.isPaused = false;
     }
   }
 

@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Avatar } from '../ui/Avatar';
 
 export function TeamSetup() {
   const { gameState, myId } = useGameStore();
@@ -13,15 +13,12 @@ export function TeamSetup() {
   const team0 = gameState.players.filter((p) => p.teamIndex === 0);
   const team1 = gameState.players.filter((p) => p.teamIndex === 1);
 
-  // Auto-balance teams when entering this phase
-  useEffect(() => {
-    if (isHost && gameState.phase === 'teams') {
-      // Teams already balanced by server autoBalance on phase transition
-    }
-  }, []);
-
   const handleSwap = (playerId: string, toTeam: number) => {
     socket.emit('teams:swap', { playerId, teamIndex: toTeam });
+  };
+
+  const handleRandomize = () => {
+    socket.emit('teams:randomize', undefined as never);
   };
 
   const handleConfirm = () => {
@@ -31,6 +28,12 @@ export function TeamSetup() {
   return (
     <div className="flex-1 flex flex-col items-center px-4 py-6 gap-6 max-w-lg mx-auto w-full">
       <h1 className="text-2xl font-black text-soil">Set Up Teams</h1>
+
+      {isHost && (
+        <Button variant="ghost" size="sm" onClick={handleRandomize}>
+          Shuffle Teams
+        </Button>
+      )}
 
       <div className="grid grid-cols-2 gap-3 w-full">
         {/* Team Avocado */}
@@ -45,11 +48,19 @@ export function TeamSetup() {
                 layout
                 className="flex items-center justify-between bg-white rounded-xl px-3 py-2"
               >
-                <span className="font-bold text-sm truncate">{player.name}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <Avatar seed={player.avatarSeed} size={24} />
+                  <span className="font-bold text-sm truncate">
+                    {player.name}
+                    {!player.connected && (
+                      <span className="text-soil-light/50 ml-1">(away)</span>
+                    )}
+                  </span>
+                </div>
                 {isHost && (
                   <button
                     onClick={() => handleSwap(player.id, 1)}
-                    className="text-xs font-bold text-tomato hover:text-tomato-dark cursor-pointer ml-1"
+                    className="text-xs font-bold text-tomato hover:text-tomato-dark cursor-pointer ml-1 shrink-0"
                     title={`Move to ${gameState.teams[1]}`}
                   >
                     →
@@ -80,13 +91,21 @@ export function TeamSetup() {
                 {isHost && (
                   <button
                     onClick={() => handleSwap(player.id, 0)}
-                    className="text-xs font-bold text-avocado-dark hover:text-avocado cursor-pointer mr-1"
+                    className="text-xs font-bold text-avocado-dark hover:text-avocado cursor-pointer mr-1 shrink-0"
                     title={`Move to ${gameState.teams[0]}`}
                   >
                     ←
                   </button>
                 )}
-                <span className="font-bold text-sm truncate">{player.name}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <Avatar seed={player.avatarSeed} size={24} />
+                  <span className="font-bold text-sm truncate">
+                    {player.name}
+                    {!player.connected && (
+                      <span className="text-soil-light/50 ml-1">(away)</span>
+                    )}
+                  </span>
+                </div>
               </motion.div>
             ))}
             {team1.length === 0 && (

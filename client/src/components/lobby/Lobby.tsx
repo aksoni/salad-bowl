@@ -4,6 +4,7 @@ import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Avatar } from '../ui/Avatar';
 import type { RoomSettings, RoundType } from '@shared/types';
 
 const ROUND_LABELS: Record<RoundType, string> = {
@@ -11,6 +12,8 @@ const ROUND_LABELS: Record<RoundType, string> = {
   charades: 'Act It Out',
   'one-word': 'One Word',
 };
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 export function Lobby() {
   const { gameState, myId } = useGameStore();
@@ -66,12 +69,13 @@ export function Lobby() {
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: i * 0.1 }}
-              className={`px-4 py-2 rounded-2xl font-bold text-sm ${
+              className={`flex items-center gap-2 px-3 py-2 rounded-2xl font-bold text-sm ${
                 player.isHost
                   ? 'bg-carrot/20 text-carrot-dark border-2 border-carrot'
                   : 'bg-leaf/10 text-leaf-dark border-2 border-leaf/30'
               }`}
             >
+              <Avatar seed={player.avatarSeed} size={22} />
               {player.name}
               {player.isHost && ' (Host)'}
             </motion.div>
@@ -80,7 +84,9 @@ export function Lobby() {
       </Card>
 
       {/* Settings (host only) */}
-      {isHost && <SettingsPanel settings={gameState.settings} onUpdate={updateSetting} />}
+      {isHost && (
+        <SettingsPanel settings={gameState.settings} onUpdate={updateSetting} />
+      )}
 
       {/* Start */}
       {isHost && (
@@ -110,9 +116,13 @@ function SettingsPanel({
   onUpdate,
 }: {
   settings: RoomSettings;
-  onUpdate: <K extends keyof RoomSettings>(key: K, value: RoomSettings[K]) => void;
+  onUpdate: <K extends keyof RoomSettings>(
+    key: K,
+    value: RoomSettings[K]
+  ) => void;
 }) {
   const [showRounds, setShowRounds] = useState(false);
+  const [showLetterPicker, setShowLetterPicker] = useState(false);
 
   return (
     <Card className="w-full">
@@ -124,7 +134,10 @@ function SettingsPanel({
           <div className="flex items-center gap-2">
             <button
               onClick={() =>
-                onUpdate('wordsPerPlayer', Math.max(1, settings.wordsPerPlayer - 1))
+                onUpdate(
+                  'wordsPerPlayer',
+                  Math.max(1, settings.wordsPerPlayer - 1)
+                )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
             >
@@ -135,7 +148,10 @@ function SettingsPanel({
             </span>
             <button
               onClick={() =>
-                onUpdate('wordsPerPlayer', Math.min(8, settings.wordsPerPlayer + 1))
+                onUpdate(
+                  'wordsPerPlayer',
+                  Math.min(8, settings.wordsPerPlayer + 1)
+                )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
             >
@@ -150,7 +166,10 @@ function SettingsPanel({
           <div className="flex items-center gap-2">
             <button
               onClick={() =>
-                onUpdate('turnDuration', Math.max(15, settings.turnDuration - 15))
+                onUpdate(
+                  'turnDuration',
+                  Math.max(15, settings.turnDuration - 15)
+                )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
             >
@@ -161,7 +180,10 @@ function SettingsPanel({
             </span>
             <button
               onClick={() =>
-                onUpdate('turnDuration', Math.min(120, settings.turnDuration + 15))
+                onUpdate(
+                  'turnDuration',
+                  Math.min(120, settings.turnDuration + 15)
+                )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
             >
@@ -171,11 +193,49 @@ function SettingsPanel({
         </div>
 
         {/* Starting letter */}
-        <div className="flex items-center justify-between">
-          <span className="font-bold text-sm">Starting letter</span>
-          <span className="font-black text-lg text-eggplant">
-            {settings.startingLetter ?? 'Random'}
-          </span>
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-sm">Starting letter</span>
+            <button
+              onClick={() => setShowLetterPicker(!showLetterPicker)}
+              className="font-black text-lg text-eggplant hover:text-eggplant-light transition-colors cursor-pointer"
+            >
+              {settings.startingLetter ?? 'Random'}
+            </button>
+          </div>
+          {showLetterPicker && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              <button
+                onClick={() => {
+                  onUpdate('startingLetter', null);
+                  setShowLetterPicker(false);
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                  settings.startingLetter === null
+                    ? 'bg-eggplant text-white'
+                    : 'bg-parchment text-soil hover:bg-cream-dark'
+                }`}
+              >
+                Random
+              </button>
+              {LETTERS.map((letter) => (
+                <button
+                  key={letter}
+                  onClick={() => {
+                    onUpdate('startingLetter', letter);
+                    setShowLetterPicker(false);
+                  }}
+                  className={`w-8 h-8 rounded-lg text-xs font-black cursor-pointer transition-all ${
+                    settings.startingLetter === letter
+                      ? 'bg-eggplant text-white'
+                      : 'bg-parchment text-soil hover:bg-cream-dark'
+                  }`}
+                >
+                  {letter}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Rounds */}

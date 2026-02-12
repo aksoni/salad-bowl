@@ -8,6 +8,11 @@ type ClientSocket = Socket<ClientEvents, ServerEvents>;
 const rooms = new Map<string, Room>();
 const playerRooms = new Map<string, string>(); // socketId -> roomCode
 
+// Disconnect timers: playerId -> timeout (remove after 2 min if no reconnect)
+const disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+const DISCONNECT_GRACE_PERIOD = 2 * 60 * 1000; // 2 minutes
+
 function generateRoomCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   let code: string;
@@ -23,12 +28,11 @@ function broadcastState(io: IO, room: Room): void {
   io.to(room.code).emit('game:state', room.getPublicState());
 }
 
-function sendWordToClueGiver(socket: ClientSocket | IO, room: Room): void {
+function sendWordToClueGiver(io: IO, room: Room): void {
   if (room.currentWord && room.currentTurn) {
-    const target = 'to' in socket
-      ? (socket as IO).to(room.currentTurn.clueGiverId)
-      : socket;
-    target.emit('turn:word', { word: room.currentWord.text });
+    io.to(room.currentTurn.clueGiverId).emit('turn:word', {
+      word: room.currentWord.text,
+    });
   }
 }
 
@@ -40,6 +44,9 @@ function startTurnTimer(io: IO, room: Room): void {
       if (room.turnTimer) clearInterval(room.turnTimer);
       return;
     }
+
+    // Don't tick if paused
+    if (room.currentTurn.isPaused) return;
 
     room.currentTurn.timeRemaining--;
     io.to(room.code).emit('turn:tick', {
@@ -58,11 +65,12 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
   socket.on('room:create', ({ playerName }) => {
     const code = generateRoomCode();
     const room = new Room(code);
-    room.addPlayer(socket.id, playerName, true);
+    const { sessionToken } = room.addPlayer(socket.id, playerName, true);
     rooms.set(code, room);
     playerRooms.set(socket.id, code);
 
     socket.join(code);
+    socket.emit('game:session', { sessionToken });
     broadcastState(io, room);
   });
 
@@ -80,11 +88,53 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
       return;
     }
 
-    room.addPlayer(socket.id, playerName, false);
+    const { sessionToken } = room.addPlayer(socket.id, playerName, false);
     playerRooms.set(socket.id, code);
 
     socket.join(code);
+    socket.emit('game:session', { sessionToken });
     broadcastState(io, room);
+  });
+
+  socket.on('room:rejoin', ({ sessionToken }) => {
+    // Try to find which room this token belongs to
+    for (const [code, room] of rooms) {
+      const player = room.reconnectPlayer(sessionToken, socket.id);
+      if (player) {
+        // Cancel disconnect timer
+        const timer = disconnectTimers.get(socket.id);
+        if (timer) {
+          clearTimeout(timer);
+          disconnectTimers.delete(socket.id);
+        }
+        // Also cancel timer keyed by old ID (we don't know old ID here,
+        // but the token lookup handled the mapping)
+
+        playerRooms.set(socket.id, code);
+        socket.join(code);
+
+        // Send new session token
+        const newToken = room.getNewSessionToken(socket.id);
+        if (newToken) {
+          socket.emit('game:session', { sessionToken: newToken });
+        }
+
+        // If the turn was paused because this player disconnected, resume
+        if (
+          room.currentTurn?.isPaused &&
+          room.currentTurn.clueGiverId === socket.id
+        ) {
+          room.resumeTurn();
+          startTurnTimer(io, room);
+          sendWordToClueGiver(io, room);
+        }
+
+        broadcastState(io, room);
+        return;
+      }
+    }
+
+    socket.emit('game:error', { message: 'Session expired. Please rejoin.' });
   });
 
   socket.on('room:settings', ({ settings }) => {
@@ -117,13 +167,26 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     broadcastState(io, room);
   });
 
+  socket.on('teams:randomize', () => {
+    const room = getRoomForPlayer(socket.id);
+    if (!room || !isHost(socket.id, room)) return;
+
+    room.autoBalanceTeams();
+    broadcastState(io, room);
+  });
+
   socket.on('teams:confirm', () => {
     const room = getRoomForPlayer(socket.id);
     if (!room || !isHost(socket.id, room)) return;
 
     // Validate at least 1 player per team
-    if (room.getTeamPlayers(0).length === 0 || room.getTeamPlayers(1).length === 0) {
-      socket.emit('game:error', { message: 'Each team needs at least one player' });
+    if (
+      room.getTeamPlayers(0).length === 0 ||
+      room.getTeamPlayers(1).length === 0
+    ) {
+      socket.emit('game:error', {
+        message: 'Each team needs at least one player',
+      });
       return;
     }
 
@@ -152,7 +215,9 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     if (!room || !isHost(socket.id, room)) return;
 
     if (!room.allWordsSubmitted()) {
-      socket.emit('game:error', { message: 'Not all players have submitted words' });
+      socket.emit('game:error', {
+        message: 'Not all players have submitted words',
+      });
       return;
     }
 
@@ -177,10 +242,9 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     if (!room || !room.currentTurn || !room.currentTurn.isActive) return;
     if (socket.id !== room.currentTurn.clueGiverId) return;
 
-    const guessedWord = room.markCorrect();
+    room.markCorrect();
 
     if (room.bowl.length === 0) {
-      // Round is over
       room.endRound();
       broadcastState(io, room);
     } else {
@@ -224,6 +288,14 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     broadcastState(io, room);
   });
 
+  socket.on('score:adjust', ({ teamIndex, delta }) => {
+    const room = getRoomForPlayer(socket.id);
+    if (!room || !isHost(socket.id, room)) return;
+
+    room.adjustScore(teamIndex, delta);
+    broadcastState(io, room);
+  });
+
   // Handle disconnect
   socket.on('disconnect', () => {
     const roomCode = playerRooms.get(socket.id);
@@ -232,16 +304,63 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     const room = rooms.get(roomCode);
     if (!room) return;
 
-    room.removePlayer(socket.id);
-    playerRooms.delete(socket.id);
+    const player = room.getPlayer(socket.id);
+    if (!player) return;
 
-    if (room.players.length === 0) {
-      // Clean up empty room
-      if (room.turnTimer) clearInterval(room.turnTimer);
-      rooms.delete(roomCode);
-    } else {
-      broadcastState(io, room);
+    // In lobby phase, just remove the player outright
+    if (room.phase === 'lobby') {
+      room.removePlayer(socket.id);
+      playerRooms.delete(socket.id);
+
+      if (room.players.length === 0) {
+        if (room.turnTimer) clearInterval(room.turnTimer);
+        rooms.delete(roomCode);
+      } else {
+        broadcastState(io, room);
+      }
+      return;
     }
+
+    // During game: mark as disconnected and start grace period
+    room.disconnectPlayer(socket.id);
+
+    // If this player was the active clue giver, pause the turn
+    if (
+      room.currentTurn?.isActive &&
+      room.currentTurn.clueGiverId === socket.id
+    ) {
+      room.pauseTurn();
+    }
+
+    broadcastState(io, room);
+
+    // Start grace period timer — remove player if they don't reconnect
+    const timer = setTimeout(() => {
+      disconnectTimers.delete(socket.id);
+
+      const currentRoom = rooms.get(roomCode);
+      if (!currentRoom) return;
+
+      currentRoom.removePlayer(socket.id);
+      playerRooms.delete(socket.id);
+
+      if (!currentRoom.hasConnectedPlayers()) {
+        if (currentRoom.turnTimer) clearInterval(currentRoom.turnTimer);
+        rooms.delete(roomCode);
+      } else {
+        // If the removed player was the paused clue giver, advance turn
+        if (
+          currentRoom.currentTurn?.isPaused &&
+          currentRoom.currentTurn.clueGiverId === socket.id
+        ) {
+          currentRoom.endTurn();
+          currentRoom.setupNextTurn();
+        }
+        broadcastState(io, currentRoom);
+      }
+    }, DISCONNECT_GRACE_PERIOD);
+
+    disconnectTimers.set(socket.id, timer);
   });
 }
 
