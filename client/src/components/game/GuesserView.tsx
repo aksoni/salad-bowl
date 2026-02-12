@@ -1,0 +1,94 @@
+import { motion } from 'motion/react';
+import { useGameStore } from '../../store/gameStore';
+import { Timer } from '../ui/Timer';
+import { Bowl } from '../ui/Bowl';
+import { Card } from '../ui/Card';
+
+interface GuesserViewProps {
+  isMyTeam: boolean;
+}
+
+export function GuesserView({ isMyTeam }: GuesserViewProps) {
+  const { gameState } = useGameStore();
+  if (!gameState || !gameState.currentTurn) return null;
+
+  const { isActive, timeRemaining, clueGiverId } = gameState.currentTurn;
+  const clueGiver = gameState.players.find((p) => p.id === clueGiverId);
+
+  if (!isActive) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full">
+        <Bowl wordCount={gameState.bowlCount} />
+        <Card className="text-center w-full">
+          <p className="text-lg font-bold text-soil">
+            <span className="text-eggplant">{clueGiver?.name}</span> is up next!
+          </p>
+          <p className="text-sm text-soil-light mt-1">
+            {isMyTeam ? 'Get ready to guess!' : 'Sit back and watch...'}
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col items-center gap-4 w-full">
+      {/* Timer & Bowl */}
+      <div className="w-full flex items-start justify-between">
+        <Bowl wordCount={gameState.bowlCount} />
+        <Timer
+          timeRemaining={timeRemaining}
+          totalTime={gameState.settings.turnDuration}
+        />
+      </div>
+
+      {/* Status */}
+      <motion.div
+        className="w-full"
+        animate={isMyTeam ? { scale: [1, 1.02, 1] } : {}}
+        transition={{ duration: 2, repeat: Infinity }}
+      >
+        <Card
+          variant="elevated"
+          className={`text-center !py-8 ${
+            isMyTeam ? '!border-leaf !bg-leaf/5' : '!border-parchment'
+          }`}
+        >
+          {isMyTeam ? (
+            <>
+              <p className="text-2xl font-black text-leaf-dark">
+                Guess the word!
+              </p>
+              <p className="text-soil-light font-semibold mt-1">
+                {clueGiver?.name} is giving clues
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xl font-bold text-soil-light">
+                Other team's turn
+              </p>
+              <p className="text-sm text-soil-light mt-1">
+                {clueGiver?.name} is giving clues to{' '}
+                {gameState.teams[gameState.currentTurn!.teamIndex]}
+              </p>
+            </>
+          )}
+        </Card>
+      </motion.div>
+
+      {/* Score */}
+      <div className="flex gap-6 text-center mt-auto">
+        <div>
+          <p className="text-xs font-bold text-avocado-dark">{gameState.teams[0]}</p>
+          <p className="text-2xl font-black text-avocado-dark">{gameState.scores[0]}</p>
+        </div>
+        <div className="text-soil-light font-bold self-end">vs</div>
+        <div>
+          <p className="text-xs font-bold text-tomato-dark">{gameState.teams[1]}</p>
+          <p className="text-2xl font-black text-tomato-dark">{gameState.scores[1]}</p>
+        </div>
+      </div>
+    </div>
+  );
+}

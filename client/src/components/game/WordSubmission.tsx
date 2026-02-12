@@ -1,0 +1,130 @@
+import { useState } from 'react';
+import { motion } from 'motion/react';
+import { socket } from '../../lib/socket';
+import { useGameStore } from '../../store/gameStore';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { Input } from '../ui/Input';
+import { Bowl } from '../ui/Bowl';
+
+export function WordSubmission() {
+  const { gameState, myId } = useGameStore();
+  if (!gameState) return null;
+
+  const me = gameState.players.find((p) => p.id === myId);
+  const isHost = me?.isHost;
+  const wordsPerPlayer = gameState.settings.wordsPerPlayer;
+  const startingLetter = gameState.settings.startingLetter;
+
+  const [words, setWords] = useState<string[]>(
+    Array(wordsPerPlayer).fill('')
+  );
+  const [submitted, setSubmitted] = useState(me?.wordsSubmitted ?? false);
+
+  const allValid = words.every((w) => {
+    const trimmed = w.trim();
+    if (!trimmed) return false;
+    if (startingLetter && !trimmed.toUpperCase().startsWith(startingLetter)) {
+      return false;
+    }
+    return true;
+  });
+
+  const handleSubmit = () => {
+    if (!allValid) return;
+    socket.emit('words:submit', { words: words.map((w) => w.trim()) });
+    setSubmitted(true);
+  };
+
+  const handleStartGame = () => {
+    socket.emit('game:start', undefined as never);
+  };
+
+  const submittedCount = gameState.players.filter((p) => p.wordsSubmitted).length;
+  const totalPlayers = gameState.players.length;
+
+  return (
+    <div className="flex-1 flex flex-col items-center px-4 py-6 gap-6 max-w-lg mx-auto w-full">
+      <div className="text-center">
+        <Bowl wordCount={submittedCount * wordsPerPlayer} />
+        <h1 className="text-2xl font-black text-soil mt-2">Fill the Bowl!</h1>
+        {startingLetter && (
+          <p className="text-lg font-bold text-eggplant mt-1">
+            Words starting with{' '}
+            <span className="text-3xl font-black">{startingLetter}</span>
+          </p>
+        )}
+      </div>
+
+      {!submitted ? (
+        <Card className="w-full">
+          <div className="flex flex-col gap-3">
+            {words.map((word, i) => (
+              <motion.div
+                key={i}
+                initial={{ x: -20, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ delay: i * 0.1 }}
+              >
+                <Input
+                  placeholder={`Word ${i + 1}${startingLetter ? ` (starts with ${startingLetter})` : ''}`}
+                  value={word}
+                  onChange={(e) => {
+                    const newWords = [...words];
+                    newWords[i] = e.target.value;
+                    setWords(newWords);
+                  }}
+                  error={
+                    word.trim() &&
+                    startingLetter &&
+                    !word.trim().toUpperCase().startsWith(startingLetter)
+                      ? `Must start with ${startingLetter}`
+                      : undefined
+                  }
+                />
+              </motion.div>
+            ))}
+            <Button
+              size="lg"
+              className="w-full mt-2"
+              onClick={handleSubmit}
+              disabled={!allValid}
+            >
+              Drop in the Bowl!
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <Card className="w-full text-center">
+          <p className="text-lg font-bold text-leaf-dark">
+            Your words are in the bowl!
+          </p>
+        </Card>
+      )}
+
+      {/* Submission progress */}
+      <div className="text-center">
+        <p className="font-bold text-soil-light">
+          {submittedCount} / {totalPlayers} players submitted
+        </p>
+        <div className="flex gap-1 mt-2 justify-center">
+          {gameState.players.map((player) => (
+            <div
+              key={player.id}
+              className={`w-3 h-3 rounded-full transition-colors ${
+                player.wordsSubmitted ? 'bg-leaf' : 'bg-parchment'
+              }`}
+              title={player.name}
+            />
+          ))}
+        </div>
+      </div>
+
+      {isHost && gameState.players.every((p) => p.wordsSubmitted) && (
+        <Button size="lg" className="w-full" onClick={handleStartGame}>
+          Start Game!
+        </Button>
+      )}
+    </div>
+  );
+}
