@@ -7,7 +7,7 @@ import { Button } from '../ui/Button';
 import { Timer } from '../ui/Timer';
 import { Bowl } from '../ui/Bowl';
 import { Card } from '../ui/Card';
-import { ScoreDisplay } from '../ui/ScoreDisplay';
+
 
 export function ClueGiverView() {
   const { gameState, currentWord } = useGameStore();
@@ -49,7 +49,7 @@ export function ClueGiverView() {
   if (!isActive) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full">
-        <Bowl wordCount={gameState.bowlCount} />
+        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} />
         <Card variant="elevated" className="text-center w-full">
           <p className="text-lg font-bold text-eggplant mb-1">
             You're the Clue Giver!
@@ -69,15 +69,20 @@ export function ClueGiverView() {
 
   return (
     <div className="flex-1 flex flex-col items-center gap-4 w-full">
-      {/* Timer & Bowl count */}
-      <div className="w-full flex items-start justify-between">
-        <div className="flex items-center gap-2">
-          <Bowl wordCount={gameState.bowlCount} />
+      {/* Scores flanking timer */}
+      <div className="w-full flex items-center justify-between">
+        <div className="flex-1 relative w-24 h-24 mx-auto">
+          <img src="/img/avocado.svg" alt="" className="absolute inset-0 w-full h-full opacity-60 object-contain translate-x-1 pt-1" />
+          <p className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-5">{gameState.scores[0]}</p>
         </div>
         <Timer
           timeRemaining={timeRemaining}
           totalTime={gameState.settings.turnDuration}
         />
+        <div className="flex-1 relative w-24 h-24 mx-auto">
+          <img src="/img/tomato.svg" alt="" className="absolute inset-0 w-full h-full opacity-60" />
+          <p className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-4">{gameState.scores[1]}</p>
+        </div>
       </div>
 
       {/* Current word */}
@@ -111,7 +116,7 @@ export function ClueGiverView() {
       </AnimatePresence>
 
       {/* Action buttons */}
-      <div className="grid grid-cols-2 gap-3 w-full mt-auto">
+      <div className="grid grid-cols-2 gap-3 w-full">
         <Button
           variant="danger"
           size="lg"
@@ -126,7 +131,10 @@ export function ClueGiverView() {
         </Button>
       </div>
 
-      <ScoreDisplay />
+      {/* Bowl centered in remaining space */}
+      <div className="flex-1 flex items-center justify-center">
+        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} />
+      </div>
     </div>
   );
 }

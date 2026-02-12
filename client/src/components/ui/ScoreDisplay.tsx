@@ -20,13 +20,13 @@ export function ScoreDisplay({ compact = false }: ScoreDisplayProps) {
     return (
       <div className="flex gap-4 text-center items-end" aria-live="polite">
         <div>
-          <p className="text-xs font-bold text-avocado-dark">{gameState.teams[0]}</p>
-          <p className="text-2xl font-black text-avocado-dark">{gameState.scores[0]}</p>
+          <p className="text-xs font-bold text-avocado-light">{gameState.teams[0]}</p>
+          <p className="text-2xl font-black text-avocado-light">{gameState.scores[0]}</p>
         </div>
-        <div className="text-soil-light font-bold">vs</div>
+        <div className="text-parchment font-bold">vs</div>
         <div>
-          <p className="text-xs font-bold text-tomato-dark">{gameState.teams[1]}</p>
-          <p className="text-2xl font-black text-tomato-dark">{gameState.scores[1]}</p>
+          <p className="text-xs font-bold text-tomato-light">{gameState.teams[1]}</p>
+          <p className="text-2xl font-black text-tomato-light">{gameState.scores[1]}</p>
         </div>
       </div>
     );
@@ -35,8 +35,8 @@ export function ScoreDisplay({ compact = false }: ScoreDisplayProps) {
   return (
     <div className="flex gap-6 text-center items-end" aria-live="polite">
       <div>
-        <p className="text-xs font-bold text-avocado-dark">{gameState.teams[0]}</p>
-        <p className="text-2xl font-black text-avocado-dark">{gameState.scores[0]}</p>
+        <p className="text-xs font-bold text-avocado-light">{gameState.teams[0]}</p>
+        <p className="text-2xl font-black text-avocado-light">{gameState.scores[0]}</p>
         {canAdjust && (
           <div className="flex gap-1 justify-center mt-1">
             <button
@@ -56,10 +56,10 @@ export function ScoreDisplay({ compact = false }: ScoreDisplayProps) {
           </div>
         )}
       </div>
-      <div className="text-soil-light font-bold">vs</div>
+      <div className="text-parchment font-bold">vs</div>
       <div>
-        <p className="text-xs font-bold text-tomato-dark">{gameState.teams[1]}</p>
-        <p className="text-2xl font-black text-tomato-dark">{gameState.scores[1]}</p>
+        <p className="text-xs font-bold text-tomato-light">{gameState.teams[1]}</p>
+        <p className="text-2xl font-black text-tomato-light">{gameState.scores[1]}</p>
         {canAdjust && (
           <div className="flex gap-1 justify-center mt-1">
             <button

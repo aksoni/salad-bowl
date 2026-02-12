@@ -1,16 +1,37 @@
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface BowlProps {
   wordCount: number;
-  animate?: boolean;
+  totalWords?: number;
 }
 
-export function Bowl({ wordCount, animate = false }: BowlProps) {
+export function Bowl({ wordCount, totalWords }: BowlProps) {
+  const prevCount = useRef(wordCount);
+  const [shaking, setShaking] = useState(false);
+
+  useEffect(() => {
+    if (wordCount < prevCount.current) {
+      setShaking(true);
+      const timer = setTimeout(() => setShaking(false), 500);
+      prevCount.current = wordCount;
+      return () => clearTimeout(timer);
+    }
+    prevCount.current = wordCount;
+  }, [wordCount]);
+
+  // Scale visible slips proportionally across 0-8 range
+  const maxSlips = 8;
+  const total = totalWords ?? wordCount;
+  const slipCount = total > 0
+    ? Math.round((wordCount / total) * maxSlips)
+    : 0;
+
   return (
     <motion.div
       className="relative flex flex-col items-center"
-      animate={animate ? { rotate: [0, -2, 2, -1, 0] } : {}}
-      transition={{ duration: 0.5 }}
+      animate={shaking ? { rotate: [0, -3, 3, -1.5, 0] } : { rotate: 0 }}
+      transition={{ duration: 0.4 }}
     >
       {/* Bowl SVG */}
       <svg
@@ -34,20 +55,25 @@ export function Bowl({ wordCount, animate = false }: BowlProps) {
         {/* Inner shadow */}
         <ellipse cx="100" cy="55" rx="80" ry="10" fill="#4a3508" opacity="0.3" />
 
-        {/* Word slips inside bowl */}
-        {Array.from({ length: Math.min(wordCount, 8) }).map((_, i) => (
-          <rect
-            key={i}
-            x={45 + (i % 3) * 25 + Math.sin(i) * 10}
-            y={42 + (i % 2) * 5}
-            width="30"
-            height="10"
-            rx="2"
-            fill="#fffaf1"
-            transform={`rotate(${-20 + i * 12}, ${60 + (i % 3) * 25}, 47)`}
-            opacity={0.9}
-          />
-        ))}
+        {/* Word slips inside bowl — animate out individually */}
+        <AnimatePresence>
+          {Array.from({ length: slipCount }).map((_, i) => (
+            <motion.rect
+              key={i}
+              x={45 + (i % 3) * 25 + Math.sin(i) * 10}
+              y={42 + (i % 2) * 5}
+              width="30"
+              height="10"
+              rx="2"
+              fill="#fffaf1"
+              transform={`rotate(${-20 + i * 12}, ${60 + (i % 3) * 25}, 47)`}
+              initial={{ opacity: 0.9 }}
+              animate={{ opacity: 0.9 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.3 }}
+            />
+          ))}
+        </AnimatePresence>
 
         <defs>
           <linearGradient id="bowlGradient" x1="100" y1="50" x2="100" y2="130" gradientUnits="userSpaceOnUse">
@@ -58,9 +84,15 @@ export function Bowl({ wordCount, animate = false }: BowlProps) {
       </svg>
 
       {/* Word count badge */}
-      <div className="absolute -top-2 -right-2 bg-gold text-soil text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shadow-md">
+      <motion.div
+        key={wordCount}
+        initial={{ scale: 1.3 }}
+        animate={{ scale: 1 }}
+        transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+        className="absolute -top-2 -right-2 bg-gold text-soil text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shadow-md"
+      >
         {wordCount}
-      </div>
+      </motion.div>
     </motion.div>
   );
 }

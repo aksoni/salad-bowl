@@ -8,7 +8,7 @@ interface TimerProps {
 }
 
 const SIZE = 120;
-const STROKE = 5;
+const STROKE = 8;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
@@ -29,10 +29,10 @@ export function Timer({ timeRemaining, totalTime }: TimerProps) {
   }, [timeRemaining, isCritical]);
 
   const strokeColor = isCritical
-    ? 'var(--color-tomato)'
+    ? '#e05545'
     : isLow
-      ? 'var(--color-carrot)'
-      : 'var(--color-leaf)';
+      ? '#f0a040'
+      : '#7ec880';
 
   return (
     <div className="flex flex-col items-center">
@@ -44,7 +44,7 @@ export function Timer({ timeRemaining, totalTime }: TimerProps) {
             cy={SIZE / 2}
             r={RADIUS}
             fill="none"
-            stroke="var(--color-parchment)"
+            stroke="rgba(255,250,241,0.3)"
             strokeWidth={STROKE}
           />
           {/* Foreground arc */}
@@ -70,10 +70,10 @@ export function Timer({ timeRemaining, totalTime }: TimerProps) {
           transition={{ type: 'spring', stiffness: 400, damping: 15 }}
           className={`absolute inset-0 flex items-center justify-center text-3xl font-black tabular-nums ${
             isCritical
-              ? 'text-tomato animate-pulse'
+              ? 'text-tomato-light animate-pulse'
               : isLow
-                ? 'text-carrot'
-                : 'text-leaf-dark'
+                ? 'text-carrot-light'
+                : 'text-cream'
           }`}
           aria-live="assertive"
           aria-label={`${timeRemaining} seconds remaining`}
