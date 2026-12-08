@@ -8,13 +8,8 @@ import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
 import { PILL_BUTTON } from '../ui/styles';
 import { canShare, copyText, isLocalOnlyAddress, shareLink } from '../../lib/share';
+import { DEFAULT_ROUNDS, ROUND_NAMES } from '../../lib/rounds';
 import type { RoomSettings, RoundType } from '@shared/types';
-
-const ROUND_LABELS: Record<RoundType, string> = {
-  describe: 'Describe It',
-  charades: 'Act It Out',
-  'one-word': 'One Word',
-};
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
@@ -369,43 +364,135 @@ function SettingsPanel({
 
         {/* Rounds */}
         <div>
-          <button
-            onClick={() => setShowRounds(!showRounds)}
-            className="font-bold text-sm text-leaf-dark hover:text-leaf transition-colors cursor-pointer"
-          >
-            {showRounds ? 'Hide' : 'Customize'} Rounds
-          </button>
-          {showRounds && (
-            <div className="mt-2 flex flex-col gap-2">
-              {(['describe', 'charades', 'one-word'] as RoundType[]).map(
-                (round) => {
-                  const active = settings.rounds.includes(round);
-                  return (
-                    <button
-                      key={round}
-                      onClick={() => {
-                        const newRounds = active
-                          ? settings.rounds.filter((r) => r !== round)
-                          : [...settings.rounds, round];
-                        if (newRounds.length > 0) {
-                          onUpdate('rounds', newRounds);
-                        }
-                      }}
-                      className={`px-4 py-2 rounded-lg font-bold text-sm text-left transition-all cursor-pointer ${
-                        active
-                          ? 'bg-leaf/15 text-leaf-dark border-2 border-leaf'
-                          : 'bg-parchment/50 text-soil-light border-2 border-transparent'
-                      }`}
-                    >
-                      {ROUND_LABELS[round]}
-                    </button>
-                  );
-                }
-              )}
-            </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-bold text-sm">Rounds</span>
+            <button
+              onClick={() => setShowRounds(!showRounds)}
+              className="font-bold text-sm text-leaf-dark hover:text-leaf transition-colors cursor-pointer"
+              aria-expanded={showRounds}
+            >
+              {showRounds ? 'Done' : 'Change'}
+            </button>
+          </div>
+          {showRounds ? (
+            <RoundOrder
+              rounds={settings.rounds}
+              onChange={(rounds) => onUpdate('rounds', rounds)}
+            />
+          ) : (
+            <p className="text-sm text-soil-light mt-1">
+              {settings.rounds.map((r) => ROUND_NAMES[r]).join(' → ')}
+            </p>
           )}
         </div>
       </div>
     </Card>
+  );
+}
+
+const ROUND_ROW_BUTTON =
+  'w-8 h-8 shrink-0 rounded-full flex items-center justify-center cursor-pointer transition-colors disabled:opacity-25 disabled:cursor-default disabled:hover:bg-transparent';
+
+// The rounds in play, in order, each movable or removable, then the ones left out to add back
+function RoundOrder({
+  rounds,
+  onChange,
+}: {
+  rounds: RoundType[];
+  onChange: (rounds: RoundType[]) => void;
+}) {
+  const leftOut = DEFAULT_ROUNDS.filter((r) => !rounds.includes(r));
+  const move = (i: number, by: -1 | 1) => {
+    const next = [...rounds];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    onChange(next);
+  };
+  // One list (rather than two) so a round animates between "in play" and "left out"
+  const rows = [
+    ...rounds.map((round, i) => ({ round, position: i })),
+    ...leftOut.map((round) => ({ round, position: -1 })),
+  ];
+
+  return (
+    <ol className="mt-2 flex flex-col gap-2">
+      {rows.map(({ round, position }) => {
+        const name = ROUND_NAMES[round];
+        if (position < 0) {
+          return (
+            <motion.li
+              layout
+              key={round}
+              className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-xl border-2 border-dashed border-parchment"
+            >
+              <span className="w-6 shrink-0" />
+              <span className="flex-1 text-sm font-bold text-soil-light">
+                {name} <span className="font-semibold">(left out)</span>
+              </span>
+              <button
+                onClick={() => onChange([...rounds, round])}
+                className="h-8 px-3 rounded-full bg-parchment text-soil text-xs font-bold hover:bg-cream-dark transition-colors cursor-pointer"
+                aria-label={`Add ${name} back`}
+              >
+                + Add
+              </button>
+            </motion.li>
+          );
+        }
+        return (
+          <motion.li
+            layout
+            key={round}
+            className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-xl bg-leaf/15 border-2 border-leaf"
+          >
+            <span className="w-6 h-6 shrink-0 rounded-full bg-leaf text-cream text-xs font-black flex items-center justify-center">
+              {position + 1}
+            </span>
+            <span className="flex-1 text-sm font-bold text-leaf-dark">{name}</span>
+            <button
+              onClick={() => move(position, -1)}
+              disabled={position === 0}
+              className={`${ROUND_ROW_BUTTON} text-leaf-dark hover:bg-leaf/20`}
+              aria-label={`Play ${name} earlier`}
+            >
+              <RowIcon d="M3 10l5-5 5 5" />
+            </button>
+            <button
+              onClick={() => move(position, 1)}
+              disabled={position === rounds.length - 1}
+              className={`${ROUND_ROW_BUTTON} text-leaf-dark hover:bg-leaf/20`}
+              aria-label={`Play ${name} later`}
+            >
+              <RowIcon d="M3 6l5 5 5-5" />
+            </button>
+            <button
+              onClick={() => onChange(rounds.filter((r) => r !== round))}
+              disabled={rounds.length === 1}
+              className={`${ROUND_ROW_BUTTON} text-tomato-dark hover:bg-tomato/15`}
+              aria-label={`Leave out ${name}`}
+            >
+              <RowIcon d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+            </button>
+          </motion.li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function RowIcon({ d }: { d: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
   );
 }

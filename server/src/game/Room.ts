@@ -6,15 +6,19 @@ import type {
   PlayerStats,
   Player,
   RoomSettings,
+  RoundType,
   Word,
   CurrentTurn,
   TurnEndReason,
 } from '../../../shared/types.js';
 
+const ROUND_TYPES: readonly RoundType[] = ['describe', 'one-word', 'charades'];
+
 const DEFAULT_SETTINGS: RoomSettings = {
   wordsPerPlayer: 3,
   turnDuration: 60,
-  rounds: ['describe', 'charades', 'one-word'],
+  // Matches the client's DEFAULT_ROUNDS (client/src/lib/rounds.ts)
+  rounds: ['describe', 'one-word', 'charades'],
   startingLetter: null,
 };
 
@@ -163,7 +167,16 @@ export class Room {
   updateSettings(settings: Partial<RoomSettings>): void {
     // Only allow settings changes in lobby phase
     if (this.phase !== 'lobby') return;
-    this.settings = { ...this.settings, ...settings };
+    const next = { ...settings };
+    if (next.rounds !== undefined) {
+      // Any order the host likes, but each kind of round at most once and at least one round
+      const rounds = Array.isArray(next.rounds)
+        ? [...new Set(next.rounds.filter((r) => ROUND_TYPES.includes(r)))]
+        : [];
+      if (rounds.length > 0) next.rounds = rounds;
+      else delete next.rounds;
+    }
+    this.settings = { ...this.settings, ...next };
   }
 
   autoBalanceTeams(): void {

@@ -1,9 +1,33 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { useGameStore } from '../../store/gameStore';
+import { DEFAULT_ROUNDS, ROUND_NAMES } from '../../lib/rounds';
+import type { RoundType } from '@shared/types';
+
+const ROUND_HELP: Record<RoundType, { emoji: string; text: ReactNode }> = {
+  describe: {
+    emoji: '🗣️',
+    text: "Use any words to describe the word — but you can't say the word itself!",
+  },
+  'one-word': {
+    emoji: '☝️',
+    text: (
+      <>
+        Give exactly <strong>one word</strong> as a clue. Choose wisely!
+      </>
+    ),
+  },
+  charades: {
+    emoji: '🎭',
+    text: 'No talking! Use gestures and body language to act out the word.',
+  },
+};
 
 export function HelpModal() {
-  const { showHelp, setShowHelp } = useGameStore();
+  const { showHelp, setShowHelp, gameState } = useGameStore();
+  // In a room, the rounds as the host set them up; otherwise the usual order
+  const rounds = gameState?.settings.rounds ?? DEFAULT_ROUNDS;
+  const roundCount = rounds.length === 1 ? '1 round' : `${rounds.length} rounds`;
 
   const handleEscape = useCallback(
     (e: KeyboardEvent) => {
@@ -55,7 +79,7 @@ export function HelpModal() {
             <h3 className="font-black text-leaf-dark text-lg mb-1">The Game</h3>
             <p className="text-sm leading-relaxed">
               Salad Bowl is a team-based word-guessing game. Players submit words into a bowl,
-              then take turns getting their teammates to guess them across 3 rounds.
+              then take turns getting their teammates to guess them across {roundCount}.
             </p>
           </section>
 
@@ -70,33 +94,31 @@ export function HelpModal() {
           </section>
 
           <section>
-            <h3 className="font-black text-eggplant text-lg mb-2">The 3 Rounds</h3>
+            <h3 className="font-black text-eggplant text-lg mb-2">
+              The {rounds.length === 1 ? 'Round' : `${rounds.length} Rounds`}
+            </h3>
             <div className="space-y-3">
-              <div className="bg-cream/80 rounded-lg p-3 border-[3px] border-parchment">
-                <p className="font-black text-carrot">Round 1: Describe It 🗣️</p>
-                <p className="text-sm text-soil-light mt-1">
-                  Use any words to describe the word — but you can't say the word itself!
-                </p>
-              </div>
-              <div className="bg-cream/80 rounded-lg p-3 border-[3px] border-parchment">
-                <p className="font-black text-carrot">Round 2: Act It Out 🎭</p>
-                <p className="text-sm text-soil-light mt-1">
-                  No talking! Use gestures and body language to act out the word.
-                </p>
-              </div>
-              <div className="bg-cream/80 rounded-lg p-3 border-[3px] border-parchment">
-                <p className="font-black text-carrot">Round 3: One Word ☝️</p>
-                <p className="text-sm text-soil-light mt-1">
-                  Give exactly <strong>one word</strong> as a clue. Choose wisely!
-                </p>
-              </div>
+              {rounds.map((round, i) => (
+                <div
+                  key={round}
+                  className="bg-cream/80 rounded-lg p-3 border-[3px] border-parchment"
+                >
+                  <p className="font-black text-carrot">
+                    Round {i + 1}: {ROUND_NAMES[round]} {ROUND_HELP[round].emoji}
+                  </p>
+                  <p className="text-sm text-soil-light mt-1">{ROUND_HELP[round].text}</p>
+                </div>
+              ))}
             </div>
+            <p className="text-xs text-soil-light mt-2">
+              The host can change the order, or leave a round out, before the game starts.
+            </p>
           </section>
 
           <section>
             <h3 className="font-black text-leaf-dark text-lg mb-1">Key Rules</h3>
             <ul className="text-sm leading-relaxed list-disc pl-4 space-y-1">
-              <li>The <strong>same words</strong> are used in all 3 rounds (re-shuffled)</li>
+              <li>The <strong>same words</strong> are used in every round (re-shuffled)</li>
               <li>Teams alternate turns — one player gives clues, teammates guess</li>
               <li>Each turn has a timer (default 60 seconds)</li>
               <li>Correct guesses earn <strong>+1 point</strong></li>

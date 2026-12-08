@@ -8,13 +8,7 @@ import { Card } from '../ui/Card';
 import { Bowl } from '../ui/Bowl';
 import { WaitingForHost } from '../ui/WaitingForHost';
 import { saladStageForRound } from '../../lib/salad';
-import type { RoundType } from '@shared/types';
-
-const ROUND_LABELS: Record<RoundType, string> = {
-  describe: 'Describe It',
-  charades: 'Act It Out',
-  'one-word': 'One Word',
-};
+import { ROUND_NAMES as ROUND_LABELS } from '../../lib/rounds';
 
 export function RoundSummary() {
   const { gameState, myId } = useGameStore();
