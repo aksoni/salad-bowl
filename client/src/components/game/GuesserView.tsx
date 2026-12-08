@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { useGameStore } from '../../store/gameStore';
 import { Timer } from '../ui/Timer';
 import { Bowl } from '../ui/Bowl';
+import { saladStageForRound } from '../../lib/salad';
 import { Card } from '../ui/Card';
 
 
@@ -32,7 +33,7 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
   if (!isActive) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full">
-        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} />
+        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} stage={saladStageForRound(gameState.currentRound)} />
         <Card className="text-center w-full">
           <p className="text-lg font-bold text-soil">
             <span className="text-eggplant">{clueGiver?.name}</span> is up next!
@@ -51,7 +52,13 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
       <div className="w-full flex items-center justify-between">
         <div className="flex-1 relative w-24 h-24 mx-auto">
           <img src="/img/avocado.svg" alt="" className="absolute inset-0 w-full h-full opacity-60 object-contain translate-x-1 pt-1" />
-          <p className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-5">{gameState.scores[0]}</p>
+          <motion.p
+            key={`a${gameState.scores[0]}`}
+            initial={{ scale: 1.4 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 12 }}
+            className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-5"
+          >{gameState.scores[0]}</motion.p>
         </div>
         <Timer
           timeRemaining={timeRemaining}
@@ -59,7 +66,13 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
         />
         <div className="flex-1 relative w-24 h-24 mx-auto">
           <img src="/img/tomato.svg" alt="" className="absolute inset-0 w-full h-full opacity-60" />
-          <p className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-4">{gameState.scores[1]}</p>
+          <motion.p
+            key={`t${gameState.scores[1]}`}
+            initial={{ scale: 1.4 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 12 }}
+            className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-4"
+          >{gameState.scores[1]}</motion.p>
         </div>
       </div>
 
@@ -72,7 +85,7 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
         <Card
           variant="elevated"
           className={`text-center !py-8 ${
-            isMyTeam ? '!border-leaf !bg-leaf/5' : '!border-parchment'
+            isMyTeam ? '!border-leaf' : '!border-parchment'
           }`}
         >
           {isMyTeam ? (
@@ -100,7 +113,7 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
 
       {/* Bowl centered in remaining space */}
       <div className="flex-1 flex items-center justify-center">
-        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} />
+        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} stage={saladStageForRound(gameState.currentRound)} />
       </div>
     </div>
   );

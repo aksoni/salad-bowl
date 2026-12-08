@@ -10,12 +10,13 @@ function EditableTeamName({
   teamIndex,
   name,
   isHost,
-  colorClass,
+  bannerClass,
 }: {
   teamIndex: number;
   name: string;
   isHost: boolean;
-  colorClass: string;
+  // Background color of the name banner; the text is cream so it reads on the wood table
+  bannerClass: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
@@ -33,7 +34,7 @@ function EditableTeamName({
   if (editing) {
     return (
       <input
-        className={`font-black text-center mb-3 w-full bg-transparent border-b-2 border-current outline-none text-base ${colorClass}`}
+        className={`font-black text-center mb-3 w-full rounded-md px-2 py-1 text-cream border-b-2 border-current outline-none text-base ${bannerClass}`}
         value={draft}
         onChange={(e) => setDraft(e.target.value.slice(0, 24))}
         onBlur={save}
@@ -46,7 +47,7 @@ function EditableTeamName({
 
   return (
     <h3
-      className={`font-black text-center mb-3 ${colorClass} ${isHost ? 'cursor-pointer hover:opacity-70' : ''}`}
+      className={`font-black text-center mb-3 rounded-md px-2 py-1 text-cream ${bannerClass} ${isHost ? 'cursor-pointer hover:brightness-110' : ''}`}
       onClick={() => { if (isHost) { setDraft(name); setEditing(true); } }}
       title={isHost ? 'Click to rename' : undefined}
     >
@@ -69,11 +70,11 @@ export function TeamSetup() {
   };
 
   const handleRandomize = () => {
-    socket.emit('teams:randomize', undefined as never);
+    socket.emit('teams:randomize');
   };
 
   const handleConfirm = () => {
-    socket.emit('teams:confirm', undefined as never);
+    socket.emit('teams:confirm');
   };
 
   return (
@@ -88,12 +89,17 @@ export function TeamSetup() {
 
       <div className="grid grid-cols-2 gap-3 w-full">
         {/* Team Avocado */}
+        <motion.div
+          initial={{ x: -30, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 200, damping: 20, delay: 0.1 }}
+        >
         <Card className="!bg-avocado/10 !border-avocado/30">
           <EditableTeamName
             teamIndex={0}
             name={gameState.teams[0]}
             isHost={!!isHost}
-            colorClass="text-avocado-dark"
+            bannerClass="bg-avocado-dark"
           />
           <div className="flex flex-col gap-2">
             {team0.map((player) => (
@@ -107,7 +113,7 @@ export function TeamSetup() {
                   <span className="font-bold text-sm truncate">
                     {player.name}
                     {!player.connected && (
-                      <span className="text-soil-light/50 ml-1">(away)</span>
+                      <span className="text-soil-light ml-1">(away)</span>
                     )}
                   </span>
                 </div>
@@ -124,20 +130,26 @@ export function TeamSetup() {
               </motion.div>
             ))}
             {team0.length === 0 && (
-              <p className="text-xs text-soil-light text-center py-2">
+              <p className="text-xs text-parchment text-center py-2">
                 No players
               </p>
             )}
           </div>
         </Card>
+        </motion.div>
 
         {/* Team Tomato */}
+        <motion.div
+          initial={{ x: 30, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 200, damping: 20, delay: 0.2 }}
+        >
         <Card className="!bg-tomato/10 !border-tomato/30">
           <EditableTeamName
             teamIndex={1}
             name={gameState.teams[1]}
             isHost={!!isHost}
-            colorClass="text-tomato-dark"
+            bannerClass="bg-tomato"
           />
           <div className="flex flex-col gap-2">
             {team1.map((player) => (
@@ -161,19 +173,20 @@ export function TeamSetup() {
                   <span className="font-bold text-sm truncate">
                     {player.name}
                     {!player.connected && (
-                      <span className="text-soil-light/50 ml-1">(away)</span>
+                      <span className="text-soil-light ml-1">(away)</span>
                     )}
                   </span>
                 </div>
               </motion.div>
             ))}
             {team1.length === 0 && (
-              <p className="text-xs text-soil-light text-center py-2">
+              <p className="text-xs text-parchment text-center py-2">
                 No players
               </p>
             )}
           </div>
         </Card>
+        </motion.div>
       </div>
 
       {isHost && (

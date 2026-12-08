@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
@@ -6,31 +6,33 @@ import { sounds } from '../../lib/sounds';
 import { Button } from '../ui/Button';
 import { Timer } from '../ui/Timer';
 import { Bowl } from '../ui/Bowl';
+import { saladStageForRound } from '../../lib/salad';
 import { Card } from '../ui/Card';
 
 
 export function ClueGiverView() {
   const { gameState, currentWord } = useGameStore();
-  const lastAction = useRef<'correct' | 'skip' | null>(null);
+  // State, not a ref: the word card leaving the screen must re-render with the new exit direction
+  const [lastAction, setLastAction] = useState<'correct' | 'skip' | null>(null);
 
   if (!gameState || !gameState.currentTurn) return null;
 
   const { isActive, isPaused, timeRemaining } = gameState.currentTurn;
 
   const handleStart = () => {
-    socket.emit('turn:start', undefined as never);
+    socket.emit('turn:start');
   };
 
   const handleCorrect = () => {
-    lastAction.current = 'correct';
+    setLastAction('correct');
     sounds.correct();
-    socket.emit('turn:correct', undefined as never);
+    socket.emit('turn:correct');
   };
 
   const handleSkip = () => {
-    lastAction.current = 'skip';
+    setLastAction('skip');
     sounds.skip();
-    socket.emit('turn:skip', undefined as never);
+    socket.emit('turn:skip');
   };
 
   if (isPaused) {
@@ -49,7 +51,7 @@ export function ClueGiverView() {
   if (!isActive) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full">
-        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} />
+        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} stage={saladStageForRound(gameState.currentRound)} />
         <Card variant="elevated" className="text-center w-full">
           <p className="text-lg font-bold text-eggplant mb-1">
             You're the Clue Giver!
@@ -65,7 +67,7 @@ export function ClueGiverView() {
     );
   }
 
-  const action = lastAction.current;
+  const action = lastAction;
 
   return (
     <div className="flex-1 flex flex-col items-center gap-4 w-full">
@@ -73,7 +75,13 @@ export function ClueGiverView() {
       <div className="w-full flex items-center justify-between">
         <div className="flex-1 relative w-24 h-24 mx-auto">
           <img src="/img/avocado.svg" alt="" className="absolute inset-0 w-full h-full opacity-60 object-contain translate-x-1 pt-1" />
-          <p className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-5">{gameState.scores[0]}</p>
+          <motion.p
+            key={`a${gameState.scores[0]}`}
+            initial={{ scale: 1.4 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 12 }}
+            className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-5"
+          >{gameState.scores[0]}</motion.p>
         </div>
         <Timer
           timeRemaining={timeRemaining}
@@ -81,7 +89,13 @@ export function ClueGiverView() {
         />
         <div className="flex-1 relative w-24 h-24 mx-auto">
           <img src="/img/tomato.svg" alt="" className="absolute inset-0 w-full h-full opacity-60" />
-          <p className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-4">{gameState.scores[1]}</p>
+          <motion.p
+            key={`t${gameState.scores[1]}`}
+            initial={{ scale: 1.4 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 12 }}
+            className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white pt-4"
+          >{gameState.scores[1]}</motion.p>
         </div>
       </div>
 
@@ -133,7 +147,7 @@ export function ClueGiverView() {
 
       {/* Bowl centered in remaining space */}
       <div className="flex-1 flex items-center justify-center">
-        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} />
+        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} stage={saladStageForRound(gameState.currentRound)} />
       </div>
     </div>
   );

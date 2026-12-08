@@ -4,32 +4,37 @@ import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Bowl } from '../ui/Bowl';
 import { WaitingForHost } from '../ui/WaitingForHost';
 
 const VEGGIE_CONFETTI = ['🥬', '🥕', '🍅', '🥑', '🌽', '🫑', '🥒', '🍆'];
 
 function ConfettiPiece({ delay }: { delay: number }) {
-  const veggie =
-    VEGGIE_CONFETTI[Math.floor(Math.random() * VEGGIE_CONFETTI.length)];
-  const x = Math.random() * 100;
+  // Pick each piece's look once, so a re-render (e.g. a player reconnecting) doesn't make it jump
+  const [piece] = useState(() => ({
+    veggie: VEGGIE_CONFETTI[Math.floor(Math.random() * VEGGIE_CONFETTI.length)],
+    x: Math.random() * 100,
+    rotate: Math.random() * 720 - 360,
+    duration: 3 + Math.random() * 2,
+  }));
 
   return (
     <motion.div
       className="fixed text-2xl pointer-events-none select-none"
-      style={{ left: `${x}%`, top: -30 }}
+      style={{ left: `${piece.x}%`, top: -30 }}
       initial={{ y: -30, rotate: 0, opacity: 1 }}
       animate={{
         y: '110vh',
-        rotate: Math.random() * 720 - 360,
+        rotate: piece.rotate,
         opacity: [1, 1, 0],
       }}
       transition={{
-        duration: 3 + Math.random() * 2,
+        duration: piece.duration,
         delay,
         ease: 'easeIn',
       }}
     >
-      {veggie}
+      {piece.veggie}
     </motion.div>
   );
 }
@@ -46,6 +51,7 @@ export function GameOver() {
   if (!gameState) return null;
 
   const isHost = gameState.players.find((p) => p.id === myId)?.isHost;
+  const totalWords = gameState.players.length * gameState.settings.wordsPerPlayer;
   const winner =
     gameState.scores[0] > gameState.scores[1]
       ? 0
@@ -54,7 +60,7 @@ export function GameOver() {
         : null;
 
   const handlePlayAgain = () => {
-    socket.emit('game:playAgain', undefined as never);
+    socket.emit('game:playAgain');
   };
 
   return (
@@ -71,17 +77,19 @@ export function GameOver() {
         transition={{ type: 'spring', bounce: 0.5, duration: 0.8 }}
         className="text-center"
       >
+        {/* The finished salad, served */}
+        <Bowl wordCount={totalWords} totalWords={totalWords} stage="tossed" showCount={false} />
         <h1 className="text-4xl font-black text-cream">Game Over!</h1>
         {winner !== null ? (
           <p
             className={`text-2xl font-black mt-2 ${
-              winner === 0 ? 'text-avocado-dark' : 'text-tomato-dark'
+              winner === 0 ? 'text-avocado-light' : 'text-tomato-light'
             }`}
           >
             {gameState.teams[winner]} Wins!
           </p>
         ) : (
-          <p className="text-2xl font-black mt-2 text-eggplant">It's a Tie!</p>
+          <p className="text-2xl font-black mt-2 text-parchment">It's a Tie!</p>
         )}
       </motion.div>
 
@@ -120,6 +128,12 @@ export function GameOver() {
 
       {/* Round breakdown */}
       {gameState.roundScores.length > 1 && (
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.8 }}
+          className="w-full"
+        >
         <Card className="w-full">
           <h3 className="font-black text-soil mb-3">Round Breakdown</h3>
           {gameState.roundScores.map((scores, i) => {
@@ -148,12 +162,19 @@ export function GameOver() {
             );
           })}
         </Card>
+        </motion.div>
       )}
 
       {/* Game Stats */}
       {gameState.stats && (
         <>
           {/* Player Leaderboard */}
+          <motion.div
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 1.0 }}
+            className="w-full"
+          >
           <Card className="w-full">
             <h3 className="font-black text-soil mb-3">Player Stats</h3>
             {[...gameState.stats.playerStats]
@@ -200,8 +221,15 @@ export function GameOver() {
                 );
               })}
           </Card>
+          </motion.div>
 
           {/* Awards */}
+          <motion.div
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 1.2 }}
+            className="w-full"
+          >
           <Card className="w-full">
             <h3 className="font-black text-soil mb-3">Awards</h3>
             <div className="flex flex-col gap-2">
@@ -247,6 +275,7 @@ export function GameOver() {
               )}
             </div>
           </Card>
+          </motion.div>
         </>
       )}
 

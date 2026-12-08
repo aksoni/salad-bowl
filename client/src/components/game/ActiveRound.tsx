@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useGameStore } from '../../store/gameStore';
 import { sounds } from '../../lib/sounds';
 import { ClueGiverView } from './ClueGiverView';
@@ -29,34 +29,30 @@ const ROUND_LABELS: Record<RoundType, { name: string; description: string; emoji
 export function ActiveRound() {
   const { gameState, myId } = useGameStore();
   const [showTimesUp, setShowTimesUp] = useState(false);
-  const prevIsActive = useRef<boolean | null>(null);
-
   const isActive = gameState?.currentTurn?.isActive ?? false;
 
+  // Show "Time's Up!" the moment a turn ends, by comparing with the previous render
+  // (React's recommended way to respond to a change, instead of setting state in an effect)
+  const [wasActive, setWasActive] = useState(isActive);
+  if (isActive !== wasActive) {
+    setWasActive(isActive);
+    if (!isActive) setShowTimesUp(true);
+  }
+
+  // Hide it again after a moment; kept separate so a new turn starting can't cancel it
   useEffect(() => {
-    if (prevIsActive.current === null) {
-      prevIsActive.current = isActive;
-      if (isActive) {
-        sounds.turnStart();
-      }
-      return;
-    }
+    if (!showTimesUp) return;
+    const timer = setTimeout(() => setShowTimesUp(false), 1500);
+    return () => clearTimeout(timer);
+  }, [showTimesUp]);
 
-    // Turn just activated
-    if (isActive && !prevIsActive.current) {
-      sounds.turnStart();
-    }
-
-    // Turn just ended (was active, now inactive)
-    if (!isActive && prevIsActive.current) {
-      sounds.timesUp();
-      setShowTimesUp(true);
-      const timer = setTimeout(() => setShowTimesUp(false), 1500);
-      prevIsActive.current = isActive;
-      return () => clearTimeout(timer);
-    }
-
+  // Sounds when a turn starts or ends
+  const prevIsActive = useRef<boolean | null>(null);
+  useEffect(() => {
+    const prev = prevIsActive.current;
     prevIsActive.current = isActive;
+    if (isActive && !prev) sounds.turnStart();
+    if (!isActive && prev) sounds.timesUp();
   }, [isActive]);
 
   if (!gameState || !gameState.currentTurn) return null;
@@ -79,19 +75,24 @@ export function ActiveRound() {
       {/* Times Up overlay */}
       <AnimatePresence>
         {showTimesUp && (
-          <TimesUpOverlay onDone={() => setShowTimesUp(false)} />
+          <TimesUpOverlay />
         )}
       </AnimatePresence>
 
       {/* Round header */}
-      <div className="text-center">
+      <motion.div
+        initial={{ y: -15, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+        className="text-center"
+      >
         <h2 className="text-xl font-black text-cream">
           Round {gameState.currentRound + 1}: {roundInfo.name}
         </h2>
         <p className="text-sm font-semibold text-parchment">
           {roundInfo.description}
         </p>
-      </div>
+      </motion.div>
 
       {/* Main game area */}
       {isClueGiver ? (

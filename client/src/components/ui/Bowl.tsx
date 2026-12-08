@@ -1,38 +1,83 @@
-import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useEffect, useId, useRef } from 'react';
+import { motion, AnimatePresence, useAnimate } from 'motion/react';
+import type { SaladStage } from '../../lib/salad';
 
 interface BowlProps {
   wordCount: number;
   totalWords?: number;
+  // What the words look like; see lib/salad.ts. Defaults to paper slips.
+  stage?: SaladStage;
+  // New words arrive as paper slips and turn into vegetables as they land (Fill the Bowl)
+  fromSlips?: boolean;
+  // Seconds to wait before the pieces fall in one by one (words going back in the bowl).
+  // Leave out to show the bowl already filled.
+  dropInAfter?: number;
+  showCount?: boolean;
 }
 
-export function Bowl({ wordCount, totalWords }: BowlProps) {
-  const prevCount = useRef(wordCount);
-  const [shaking, setShaking] = useState(false);
+type Ingredient = 'lettuce' | 'tomato' | 'cucumber' | 'carrot' | 'onion';
 
+// Where pieces sit, filled bottom layer first so the salad heaps up as words go in
+const SLOTS: Array<{ x: number; y: number; r: number; kind: Ingredient }> = [
+  // bottom layer, inside the bowl
+  { x: 42, y: 53, r: -15, kind: 'lettuce' },
+  { x: 70, y: 55, r: 10, kind: 'tomato' },
+  { x: 100, y: 56, r: -5, kind: 'lettuce' },
+  { x: 130, y: 55, r: 20, kind: 'cucumber' },
+  { x: 158, y: 53, r: -10, kind: 'lettuce' },
+  // second layer
+  { x: 52, y: 45, r: 25, kind: 'carrot' },
+  { x: 78, y: 46, r: -20, kind: 'lettuce' },
+  { x: 104, y: 47, r: 5, kind: 'onion' },
+  { x: 130, y: 46, r: -25, kind: 'tomato' },
+  { x: 152, y: 44, r: 15, kind: 'carrot' },
+  // third layer, heaping above the rim
+  { x: 66, y: 37, r: -8, kind: 'cucumber' },
+  { x: 92, y: 38, r: 18, kind: 'tomato' },
+  { x: 118, y: 37, r: -18, kind: 'lettuce' },
+  { x: 140, y: 36, r: 10, kind: 'onion' },
+  // top
+  { x: 88, y: 29, r: 12, kind: 'lettuce' },
+  { x: 113, y: 28, r: -10, kind: 'tomato' },
+];
+
+export function Bowl({
+  wordCount,
+  totalWords,
+  stage = 'slips',
+  fromSlips = false,
+  dropInAfter,
+  showCount = true,
+}: BowlProps) {
+  const prevCount = useRef(wordCount);
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const clipId = `bowl-opening-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  // Give the bowl a little shake whenever a word is taken out
   useEffect(() => {
-    if (wordCount < prevCount.current) {
-      setShaking(true);
-      const timer = setTimeout(() => setShaking(false), 500);
-      prevCount.current = wordCount;
-      return () => clearTimeout(timer);
+    if (wordCount < prevCount.current && scope.current) {
+      animate(scope.current, { rotate: [0, -3, 3, -1.5, 0] }, { duration: 0.4 });
     }
     prevCount.current = wordCount;
-  }, [wordCount]);
+  }, [wordCount, animate, scope]);
+
+  const total = totalWords ?? wordCount;
 
   // Scale visible slips proportionally across 0-8 range
   const maxSlips = 8;
-  const total = totalWords ?? wordCount;
   const slipCount = total > 0
     ? Math.round((wordCount / total) * maxSlips)
     : 0;
 
+  // Vegetables: show at least one piece while any word is left
+  const pieceCount = wordCount <= 0 || total <= 0
+    ? 0
+    : Math.min(SLOTS.length, Math.max(1, Math.round((wordCount / total) * SLOTS.length)));
+
+  const pieces = SLOTS.slice(0, pieceCount);
+
   return (
-    <motion.div
-      className="relative flex flex-col items-center"
-      animate={shaking ? { rotate: [0, -3, 3, -1.5, 0] } : { rotate: 0 }}
-      transition={{ duration: 0.4 }}
-    >
+    <div ref={scope} className="relative flex flex-col items-center">
       {/* Bowl SVG */}
       <svg
         viewBox="0 0 200 140"
@@ -55,44 +100,248 @@ export function Bowl({ wordCount, totalWords }: BowlProps) {
         {/* Inner shadow */}
         <ellipse cx="100" cy="55" rx="80" ry="10" fill="#4a3508" opacity="0.3" />
 
-        {/* Word slips inside bowl — animate out individually */}
-        <AnimatePresence>
-          {Array.from({ length: slipCount }).map((_, i) => (
-            <motion.rect
-              key={i}
-              x={45 + (i % 3) * 25 + Math.sin(i) * 10}
-              y={42 + (i % 2) * 5}
-              width="30"
-              height="10"
-              rx="2"
-              fill="#fffaf1"
-              transform={`rotate(${-20 + i * 12}, ${60 + (i % 3) * 25}, 47)`}
-              initial={{ opacity: 0.9 }}
-              animate={{ opacity: 0.9 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-            />
-          ))}
-        </AnimatePresence>
+        {stage === 'slips' ? (
+          /* Word slips inside bowl — animate out individually */
+          <AnimatePresence>
+            {Array.from({ length: slipCount }).map((_, i) => (
+              <motion.rect
+                key={i}
+                x={45 + (i % 3) * 25 + Math.sin(i) * 10}
+                y={42 + (i % 2) * 5}
+                width="30"
+                height="10"
+                rx="2"
+                fill="#fffaf1"
+                transform={`rotate(${-20 + i * 12}, ${60 + (i % 3) * 25}, 47)`}
+                initial={{ opacity: 0.9 }}
+                animate={{ opacity: 0.9 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.3 }}
+              />
+            ))}
+          </AnimatePresence>
+        ) : (
+          /* Vegetables: the front rim hides whatever sits below the bowl's opening */
+          <g clipPath={`url(#${clipId})`}>
+            <AnimatePresence initial={dropInAfter !== undefined}>
+              {pieces.map((slot, i) => (
+                <g key={`${i}-${stage}`} transform={`translate(${slot.x} ${slot.y})`}>
+                  <motion.g
+                    initial={{ y: -45, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -25, opacity: 0, transition: { duration: 0.3 } }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 18, delay: dropInAfter !== undefined ? dropInAfter + i * 0.07 : 0 }}
+                  >
+                    <g transform={`rotate(${slot.r + (stage === 'tossed' ? 35 : 0)})`}>
+                      {fromSlips ? (
+                        <>
+                          {/* Paper slip lands, then turns into the vegetable */}
+                          <motion.g
+                            initial={{ scale: 1, opacity: 1 }}
+                            animate={{ scale: 0.2, opacity: 0 }}
+                            transition={{ delay: 0.45, duration: 0.2 }}
+                          >
+                            <Slip />
+                          </motion.g>
+                          <motion.g
+                            initial={{ scale: 0, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ delay: 0.55, type: 'spring', stiffness: 420, damping: 14 }}
+                          >
+                            <Piece kind={slot.kind} stage={stage} />
+                          </motion.g>
+                        </>
+                      ) : (
+                        <Piece kind={slot.kind} stage={stage} />
+                      )}
+                    </g>
+                  </motion.g>
+                </g>
+              ))}
+            </AnimatePresence>
+            {stage === 'tossed' && <Dressing pieces={pieces} />}
+          </g>
+        )}
 
         <defs>
           <linearGradient id="bowlGradient" x1="100" y1="50" x2="100" y2="130" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#a07820" />
             <stop offset="1" stopColor="#6b4e10" />
           </linearGradient>
+          {/* Visible area for vegetables: anything above the rim line, plus the bowl's opening */}
+          <clipPath id={clipId}>
+            <rect x="0" y="0" width="200" height="50" />
+            <ellipse cx="100" cy="55" rx="80" ry="10" />
+          </clipPath>
         </defs>
       </svg>
 
       {/* Word count badge */}
-      <motion.div
-        key={wordCount}
-        initial={{ scale: 1.3 }}
-        animate={{ scale: 1 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-        className="absolute -top-2 -right-2 bg-gold text-soil text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shadow-md"
-      >
-        {wordCount}
-      </motion.div>
-    </motion.div>
+      {showCount && (
+        <motion.div
+          key={wordCount}
+          initial={{ scale: 1.3 }}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+          className="absolute -top-2 -right-2 bg-gold text-soil text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shadow-md"
+        >
+          {wordCount}
+        </motion.div>
+      )}
+    </div>
   );
+}
+
+// One drizzle of dressing poured across the top of the pile, following it down as words leave
+function Dressing({ pieces }: { pieces: typeof SLOTS }) {
+  if (pieces.length === 0) return null;
+  const topY = Math.min(...pieces.map((p) => p.y));
+  const top = pieces.filter((p) => p.y <= topY + 9);
+  const x0 = Math.min(...top.map((p) => p.x)) - 10;
+  const x1 = Math.max(...top.map((p) => p.x)) + 10;
+
+  // A wave from startX to endX; each 't' segment mirrors the last curve, alternating up and down
+  const strand = (startX: number, endX: number, y: number, lift: number) => {
+    const w = 11;
+    let d = `M${startX} ${y} q${w / 2} ${-lift} ${w} 0`;
+    for (let x = startX + w; x + w <= endX; x += w) d += ` t${w} 0`;
+    return d;
+  };
+
+  return (
+    <g stroke="#f7e8b8" strokeLinecap="round" opacity="0.95">
+      <motion.path
+        d={strand(x0, x1, topY - 3, 5)}
+        strokeWidth="1.8"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 1.1, delay: 0.3, ease: 'easeInOut' }}
+      />
+      <motion.path
+        d={strand(x0 + 8, x1 - 6, topY + 5, -4)}
+        strokeWidth="1.4"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 1, delay: 0.9, ease: 'easeInOut' }}
+      />
+    </g>
+  );
+}
+
+function Slip() {
+  return <rect x="-14" y="-5" width="28" height="10" rx="2" fill="#fffaf1" />;
+}
+
+// One piece of salad, drawn around (0, 0) at about 26 units across
+function Piece({ kind, stage }: { kind: Ingredient; stage: SaladStage }) {
+  if (stage === 'whole') return <Whole kind={kind} />;
+  // Chopped pieces are drawn smaller, so scale them up to keep the bowl looking as full
+  return (
+    <g transform="scale(1.35)">
+      <Chopped kind={kind} />
+      {stage === 'tossed' && (
+        <>
+          {/* Herbs; the dressing is drawn once over the whole pile */}
+          <circle cx="-3" cy="3.5" r="0.8" fill="#2f5d22" />
+          <circle cx="4" cy="2" r="0.8" fill="#2f5d22" />
+        </>
+      )}
+    </g>
+  );
+}
+
+function Whole({ kind }: { kind: Ingredient }) {
+  switch (kind) {
+    case 'lettuce':
+      return (
+        <g>
+          <path d="M-13 3 C-13 -7 -3 -12 5 -10 C12 -8 14 -1 11 5 C8 10 -7 11 -13 3 Z" fill="#7cb84f" />
+          <path d="M-10 3 C-4 1 3 -3 9 -7" stroke="#4f8a32" strokeWidth="1.3" strokeLinecap="round" />
+          <path d="M-4 1 L-3 -4 M2 -2 L4 -6 M-1 0 L1 4" stroke="#4f8a32" strokeWidth="0.9" strokeLinecap="round" />
+        </g>
+      );
+    case 'tomato':
+      return (
+        <g>
+          <circle r="8.5" fill="#d8432c" />
+          <ellipse cx="-3" cy="-3" rx="2.5" ry="1.6" fill="#fff" opacity="0.35" />
+          <path d="M-4 -7.5 L0 -6 L4 -7.5 M0 -6 L0 -10" stroke="#3f7a2e" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      );
+    case 'cucumber':
+      return (
+        <g>
+          <rect x="-14" y="-5" width="28" height="10" rx="5" fill="#3e7d3b" />
+          <path d="M-10 -2 H9" stroke="#6aa85a" strokeWidth="1.4" strokeLinecap="round" />
+          <circle cx="-6" cy="2" r="0.8" fill="#2c5c2a" />
+          <circle cx="3" cy="2.5" r="0.8" fill="#2c5c2a" />
+        </g>
+      );
+    case 'carrot':
+      return (
+        <g>
+          <path d="M-10 -3.5 L11 -0.8 Q13 0 11 0.8 L-10 3.5 Q-12 0 -10 -3.5 Z" fill="#ea8a2e" />
+          <path d="M-4 -2.6 L-3 -0.8 M2 -1.8 L3 0" stroke="#c46a1c" strokeWidth="0.9" strokeLinecap="round" />
+          <path d="M-11 0 L-16 -4 M-11 0 L-17 0 M-11 0 L-16 4" stroke="#4f8a32" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      );
+    case 'onion':
+      return (
+        <g>
+          <path d="M0 -9 C6 -6 8 0 7 3 C6 7 -6 7 -7 3 C-8 0 -6 -6 0 -9 Z" fill="#8a3a6a" />
+          <path d="M0 -8 C3 -4 4 1 3 5 M0 -8 C-3 -4 -4 1 -3 5" stroke="#b86a98" strokeWidth="0.9" />
+        </g>
+      );
+  }
+}
+
+function Chopped({ kind }: { kind: Ingredient }) {
+  switch (kind) {
+    case 'lettuce':
+      return (
+        <g>
+          <path d="M-10 2 C-10 -4 -4 -7 1 -6 C5 -5 6 -1 4 2 C2 5 -6 6 -10 2 Z" fill="#7cb84f" />
+          <path d="M-2 4 C-1 0 4 -3 8 -2 C11 -1 11 3 9 5 C6 8 -1 7 -2 4 Z" fill="#a3cf6e" />
+        </g>
+      );
+    case 'tomato':
+      return (
+        <g>
+          <circle r="7.5" fill="#d8432c" />
+          <circle r="5.8" fill="#ec6f55" />
+          <path d="M0 -5.5 V5.5 M-5.5 0 H5.5" stroke="#d8432c" strokeWidth="1.1" />
+          <ellipse cx="-2.6" cy="-2.6" rx="1" ry="0.7" fill="#f5d37a" />
+          <ellipse cx="2.6" cy="-2.6" rx="1" ry="0.7" fill="#f5d37a" />
+          <ellipse cx="-2.6" cy="2.6" rx="1" ry="0.7" fill="#f5d37a" />
+          <ellipse cx="2.6" cy="2.6" rx="1" ry="0.7" fill="#f5d37a" />
+        </g>
+      );
+    case 'cucumber':
+      return (
+        <g>
+          <circle r="7" fill="#3e7d3b" />
+          <circle r="5.7" fill="#d4eab0" />
+          <circle r="2.8" fill="#bcdc8c" />
+          <ellipse cx="0" cy="-1.8" rx="0.6" ry="0.9" fill="#f3f8e4" />
+          <ellipse cx="1.6" cy="1" rx="0.6" ry="0.9" fill="#f3f8e4" />
+          <ellipse cx="-1.6" cy="1" rx="0.6" ry="0.9" fill="#f3f8e4" />
+        </g>
+      );
+    case 'carrot':
+      return (
+        <g>
+          <circle cx="-4" cy="1.5" r="4.2" fill="#ea8a2e" />
+          <circle cx="-4" cy="1.5" r="2.2" fill="#f4ad63" />
+          <circle cx="4" cy="-1.5" r="4.2" fill="#ea8a2e" />
+          <circle cx="4" cy="-1.5" r="2.2" fill="#f4ad63" />
+        </g>
+      );
+    case 'onion':
+      return (
+        <g>
+          <circle r="6" stroke="#8a3a6a" strokeWidth="2.2" />
+          <circle r="3" stroke="#c486ab" strokeWidth="1.6" />
+        </g>
+      );
+  }
 }

@@ -64,7 +64,12 @@ export function Home() {
         transition={{ duration: 0.6 }}
         className="flex flex-col items-center gap-2"
       >
-        <Bowl wordCount={5} />
+        <motion.div
+          animate={{ y: [0, -6, 0] }}
+          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <Bowl wordCount={5} />
+        </motion.div>
         <h1 className="text-4xl md:text-5xl font-black text-cream tracking-tight">
           Salad Bowl
         </h1>
@@ -97,7 +102,7 @@ export function Home() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full !text-eggplant-light"
+                className="w-full !text-parchment"
                 onClick={() =>
                   socket.emit('dev:quickstart', {
                     playerName: 'Dev',

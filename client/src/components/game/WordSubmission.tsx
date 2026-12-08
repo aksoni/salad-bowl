@@ -9,17 +9,19 @@ import { Bowl } from '../ui/Bowl';
 
 export function WordSubmission() {
   const { gameState, myId } = useGameStore();
-  if (!gameState) return null;
+  const me = gameState?.players.find((p) => p.id === myId);
+  const wordsPerPlayer = gameState?.settings.wordsPerPlayer ?? 0;
 
-  const me = gameState.players.find((p) => p.id === myId);
-  const isHost = me?.isHost;
-  const wordsPerPlayer = gameState.settings.wordsPerPlayer;
-  const startingLetter = gameState.settings.startingLetter;
-
+  // Hooks must run on every render, so they come before the early return below
   const [words, setWords] = useState<string[]>(
     Array(wordsPerPlayer).fill('')
   );
   const [submitted, setSubmitted] = useState(me?.wordsSubmitted ?? false);
+
+  if (!gameState) return null;
+
+  const isHost = me?.isHost;
+  const startingLetter = gameState.settings.startingLetter;
 
   const allValid = words.every((w) => {
     const trimmed = w.trim();
@@ -37,7 +39,7 @@ export function WordSubmission() {
   };
 
   const handleStartGame = () => {
-    socket.emit('game:start', undefined as never);
+    socket.emit('game:start');
   };
 
   const submittedCount = gameState.players.filter((p) => p.wordsSubmitted).length;
@@ -46,7 +48,7 @@ export function WordSubmission() {
   return (
     <div className="flex-1 flex flex-col items-center px-4 py-6 gap-6 max-w-lg mx-auto w-full">
       <div className="text-center">
-        <Bowl wordCount={submittedCount * wordsPerPlayer} />
+        <Bowl wordCount={submittedCount * wordsPerPlayer} totalWords={totalPlayers * wordsPerPlayer} stage="whole" fromSlips />
         <h1 className="text-2xl font-black text-cream mt-2">Fill the Bowl!</h1>
         {startingLetter && (
           <p className="text-lg font-bold text-gold mt-1">
@@ -95,11 +97,18 @@ export function WordSubmission() {
           </div>
         </Card>
       ) : (
-        <Card className="w-full text-center">
-          <p className="text-lg font-bold text-leaf-dark">
-            Your words are in the bowl!
-          </p>
-        </Card>
+        <motion.div
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', bounce: 0.4 }}
+          className="w-full"
+        >
+          <Card className="w-full text-center">
+            <p className="text-lg font-bold text-leaf-dark">
+              Your words are in the bowl!
+            </p>
+          </Card>
+        </motion.div>
       )}
 
       {/* Submission progress */}
@@ -107,13 +116,17 @@ export function WordSubmission() {
         <p className="font-bold text-parchment">
           {submittedCount} / {totalPlayers} players submitted
         </p>
-        <div className="flex gap-1 mt-2 justify-center">
+        <div className="flex gap-1.5 mt-2 justify-center">
           {gameState.players.map((player) => (
-            <div
+            <motion.div
               key={player.id}
-              className={`w-3 h-3 rounded-full transition-colors ${
-                player.wordsSubmitted ? 'bg-leaf' : 'bg-parchment'
-              }`}
+              initial={{ scale: 0 }}
+              animate={{
+                scale: 1,
+                backgroundColor: player.wordsSubmitted ? 'var(--color-leaf)' : 'var(--color-parchment)',
+              }}
+              transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+              className="w-3 h-3 rounded-full"
               title={player.name}
             />
           ))}

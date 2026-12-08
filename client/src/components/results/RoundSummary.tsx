@@ -5,7 +5,9 @@ import { useGameStore } from '../../store/gameStore';
 import { sounds } from '../../lib/sounds';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Bowl } from '../ui/Bowl';
 import { WaitingForHost } from '../ui/WaitingForHost';
+import { saladStageForRound } from '../../lib/salad';
 import type { RoundType } from '@shared/types';
 
 const ROUND_LABELS: Record<RoundType, string> = {
@@ -33,9 +35,10 @@ export function RoundSummary() {
   const nextRound = hasNextRound
     ? gameState.settings.rounds[gameState.currentRound + 1]
     : null;
+  const totalWords = gameState.players.length * gameState.settings.wordsPerPlayer;
 
   const handleNextRound = () => {
-    socket.emit('round:next', undefined as never);
+    socket.emit('round:next');
   };
 
   return (
@@ -85,7 +88,22 @@ export function RoundSummary() {
 
       {/* Next round info */}
       {hasNextRound && nextRound && (
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.6 }}
+          className="w-full"
+        >
         <Card className="w-full text-center">
+          {/* The words go back in, prepared for the next round */}
+          <div className="mb-2">
+            <Bowl
+              wordCount={totalWords}
+              totalWords={totalWords}
+              stage={saladStageForRound(gameState.currentRound + 1)}
+              dropInAfter={0.8}
+            />
+          </div>
           <p className="text-sm font-bold text-soil-light">Up Next</p>
           <p className="text-xl font-black text-eggplant">
             {ROUND_LABELS[nextRound]}
@@ -94,6 +112,7 @@ export function RoundSummary() {
             All {gameState.bowlCount || 'the'} words go back in the bowl!
           </p>
         </Card>
+        </motion.div>
       )}
 
       {isHost && (

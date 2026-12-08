@@ -16,12 +16,13 @@ let emojiIdCounter = 0;
 export function EmojiReactionBar() {
   const lastSent = useRef(0);
 
-  const send = (emoji: string) => {
+  // Only ever called from a click, never during render
+  const send = useCallback((emoji: string) => {
     const now = Date.now();
     if (now - lastSent.current < COOLDOWN_MS) return;
     lastSent.current = now;
     socket.emit('reaction:send', { emoji });
-  };
+  }, []);
 
   return (
     <div className="flex gap-2 justify-center">

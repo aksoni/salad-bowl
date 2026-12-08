@@ -1,15 +1,13 @@
 import { motion } from 'motion/react';
 
-export function TimesUpOverlay({ onDone }: { onDone: () => void }) {
+// Shown and hidden by ActiveRound, which removes it after a short timeout
+export function TimesUpOverlay() {
   return (
     <motion.div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onAnimationComplete={(def) => {
-        // After exit animation, call onDone — but we trigger via timeout instead
-      }}
     >
       <motion.div
         initial={{ scale: 0.3, rotate: -10 }}
