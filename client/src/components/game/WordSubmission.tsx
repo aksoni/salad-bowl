@@ -46,7 +46,7 @@ export function WordSubmission() {
   const totalPlayers = gameState.players.length;
 
   return (
-    <div className="flex-1 flex flex-col items-center px-4 py-6 gap-6 max-w-lg mx-auto w-full">
+    <div className="flex-1 flex flex-col items-center px-4 pt-2 pb-6 gap-6 max-w-lg mx-auto w-full">
       <div className="text-center">
         <Bowl wordCount={submittedCount * wordsPerPlayer} totalWords={totalPlayers * wordsPerPlayer} stage="whole" fromSlips />
         <h1 className="text-2xl font-black text-cream mt-2">Fill the Bowl!</h1>

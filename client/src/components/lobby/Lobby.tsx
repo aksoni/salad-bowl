@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { QRCodeSVG } from 'qrcode.react';
 import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
+import { canShare, copyText, isLocalOnlyAddress, shareLink } from '../../lib/share';
 import type { RoomSettings, RoundType } from '@shared/types';
 
 const ROUND_LABELS: Record<RoundType, string> = {
@@ -21,11 +23,6 @@ export function Lobby() {
 
   const isHost = gameState.players.find((p) => p.id === myId)?.isHost;
 
-  const handleCopyCode = () => {
-    const url = `${window.location.origin}/join/${gameState.roomCode}`;
-    navigator.clipboard.writeText(url);
-  };
-
   const handleStartTeams = () => {
     socket.emit('teams:setup');
   };
@@ -38,25 +35,8 @@ export function Lobby() {
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center px-4 py-6 gap-6 max-w-lg mx-auto w-full">
-      {/* Room code */}
-      <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        className="text-center"
-      >
-        <p className="text-sm font-bold text-parchment uppercase tracking-wider">
-          Room Code
-        </p>
-        <button
-          onClick={handleCopyCode}
-          className="text-5xl font-black tracking-[0.2em] text-cream hover:text-leaf-light transition-colors cursor-pointer"
-          title="Click to copy"
-        >
-          {gameState.roomCode}
-        </button>
-        <p className="text-xs text-parchment mt-1">Tap to copy link</p>
-      </motion.div>
+    <div className="flex-1 flex flex-col items-center px-4 pt-2 pb-6 gap-6 max-w-lg mx-auto w-full">
+      <RoomInvite roomCode={gameState.roomCode} />
 
       {/* Players */}
       <Card className="w-full">
@@ -112,6 +92,149 @@ export function Lobby() {
         </p>
       )}
     </div>
+  );
+}
+
+const PILL_BUTTON =
+  'inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cream/15 border-2 border-parchment/40 text-cream font-bold text-sm hover:bg-cream/25 transition-colors cursor-pointer';
+
+// The room code, with ways to get friends in: a QR code to scan off this phone, and a link to send
+function RoomInvite({ roomCode }: { roomCode: string }) {
+  const [showQr, setShowQr] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const url = `${window.location.origin}/join/${roomCode}`;
+  const share = canShare();
+  const localOnly = isLocalOnlyAddress();
+
+  const handleSend = async () => {
+    if (share) {
+      await shareLink(url, `Join my Salad Bowl game! Room code ${roomCode}`);
+    } else if (await copyText(url)) {
+      setCopied(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <motion.div
+      initial={{ scale: 0.9, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      className="text-center"
+    >
+      <p className="text-sm font-bold text-parchment uppercase tracking-wider">
+        Room Code
+      </p>
+      {/* The letter spacing also trails the last letter, so pad the left to keep it centred */}
+      <p className="text-5xl font-black tracking-[0.2em] pl-[0.2em] text-cream">{roomCode}</p>
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
+        <button onClick={() => setShowQr(true)} className={PILL_BUTTON}>
+          <QrIcon />
+          Show QR code
+        </button>
+        <button onClick={handleSend} className={PILL_BUTTON}>
+          <LinkIcon />
+          {share ? 'Share invite' : copied ? 'Link copied!' : 'Copy link'}
+        </button>
+      </div>
+      {localOnly && (
+        <p className="text-xs text-parchment mt-2 max-w-xs mx-auto">
+          <LocalOnlyNote />
+        </p>
+      )}
+
+      <AnimatePresence>
+        {showQr && (
+          <QrOverlay url={url} roomCode={roomCode} localOnly={localOnly} onClose={() => setShowQr(false)} />
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+function LocalOnlyNote() {
+  return (
+    <>
+      Phones can't open "localhost" links. Open this page at your computer's network address (the
+      "Network" line in the terminal) and invite people from there.
+    </>
+  );
+}
+
+function QrOverlay({
+  url,
+  roomCode,
+  localOnly,
+  onClose,
+}: {
+  url: string;
+  roomCode: string;
+  localOnly: boolean;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Scan to join"
+        className="bg-cream rounded-2xl p-6 text-center w-full max-w-xs shadow-xl"
+        initial={{ scale: 0.9, y: 10 }}
+        animate={{ scale: 1, y: 0 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="font-black text-xl text-soil">Scan to join</p>
+        <p className="text-sm text-soil-light">Point a phone's camera at the code</p>
+        <div className="bg-white rounded-xl p-3 mt-4 inline-block">
+          <QRCodeSVG value={url} size={220} marginSize={0} fgColor="#3d2c34" title={`Join room ${roomCode}`} />
+        </div>
+        <p className="mt-3 font-black text-2xl tracking-[0.2em] pl-[0.2em] text-eggplant">{roomCode}</p>
+        {localOnly && (
+          <p className="text-xs text-tomato-dark font-semibold mt-2">
+            <LocalOnlyNote />
+          </p>
+        )}
+        <Button className="w-full mt-4" onClick={onClose} autoFocus>
+          Done
+        </Button>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function QrIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
+      <path d="M3 3h8v8H3zm2 2v4h4V5zM13 3h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zM13 13h3v3h-3zM18 13h3v3h-3zM13 18h3v3h-3zM18 18h3v3h-3z" />
+    </svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+      <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+    </svg>
   );
 }
 

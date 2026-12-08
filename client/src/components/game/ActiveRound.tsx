@@ -70,7 +70,7 @@ export function ActiveRound() {
   const showPulse = gameState.currentTurn.isActive && timeRemaining <= 10;
 
   return (
-    <div className="flex-1 flex flex-col items-center px-4 py-6 gap-4 max-w-lg mx-auto w-full relative">
+    <div className="flex-1 flex flex-col items-center px-4 pt-2 pb-6 gap-4 max-w-lg mx-auto w-full relative">
       {/* Screen edge pulse when time is low */}
       {showPulse && (
         <div className="fixed inset-0 pointer-events-none z-20 animate-pulse rounded-lg border-4 border-tomato/40" />

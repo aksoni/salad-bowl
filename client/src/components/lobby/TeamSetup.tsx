@@ -78,7 +78,7 @@ export function TeamSetup() {
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center px-4 py-6 gap-6 max-w-lg mx-auto w-full">
+    <div className="flex-1 flex flex-col items-center px-4 pt-2 pb-6 gap-6 max-w-lg mx-auto w-full">
       <h1 className="text-2xl font-black text-cream">Set Up Teams</h1>
 
       {isHost && (

@@ -10,6 +10,9 @@ import { saladStageForRound } from '../../lib/salad';
 import { Card } from '../ui/Card';
 
 
+const ACTION_BUTTON =
+  'min-h-[76px] !border-cream/60 !shadow-[0_5px_0_rgba(0,0,0,0.3)] active:translate-y-[3px] active:!shadow-[0_2px_0_rgba(0,0,0,0.3)]';
+
 export function ClueGiverView() {
   const { gameState, currentWord } = useGameStore();
   // State, not a ref: the word card leaving the screen must re-render with the new exit direction
@@ -132,25 +135,28 @@ export function ClueGiverView() {
         </motion.div>
       </AnimatePresence>
 
-      {/* Action buttons */}
-      <div className="grid grid-cols-2 gap-3 w-full">
+      {/* Bowl in the space between; left out on short screens so the buttons stay in view */}
+      <div className="flex-1 min-h-0 flex items-center justify-center [@media(max-height:630px)]:hidden">
+        <div className="scale-[0.8]">
+          <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} stage={saladStageForRound(gameState.currentRound)} />
+        </div>
+      </div>
+
+      {/* Action buttons, at the bottom where a thumb reaches them; "Got it!" is the big one.
+          The light edge and drop shadow keep them standing out on either team's colour */}
+      <div className="flex gap-3 w-full mt-auto">
         <Button
           variant="danger"
-          size="lg"
-          className="w-full min-h-[56px]"
+          className={`flex-1 flex flex-col items-center justify-center leading-tight ${ACTION_BUTTON}`}
           onClick={handleSkip}
           disabled={gameState.bowlCount <= 1}
         >
-          Skip (-1)
+          <span className="text-lg">Skip</span>
+          <span className="text-xs font-semibold opacity-80">−1 point</span>
         </Button>
-        <Button size="lg" className="w-full !text-xl min-h-[56px]" onClick={handleCorrect}>
+        <Button className={`flex-[2] !text-2xl ${ACTION_BUTTON}`} onClick={handleCorrect}>
           Got it!
         </Button>
-      </div>
-
-      {/* Bowl centered in remaining space */}
-      <div className="flex-1 flex items-center justify-center">
-        <Bowl wordCount={gameState.bowlCount} totalWords={gameState.players.length * gameState.settings.wordsPerPlayer} stage={saladStageForRound(gameState.currentRound)} />
       </div>
     </div>
   );
