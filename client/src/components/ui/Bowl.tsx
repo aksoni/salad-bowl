@@ -84,6 +84,8 @@ export function Bowl({
         className="w-48 h-36 drop-shadow-lg"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label={showCount ? `${wordCount} ${wordCount === 1 ? 'word' : 'words'} in the bowl` : 'Salad bowl'}
       >
         {/* Bowl body */}
         <ellipse cx="100" cy="50" rx="95" ry="18" fill="#8b6914" />
@@ -163,6 +165,28 @@ export function Bowl({
           </g>
         )}
 
+        {/* Words left, on the front of the bowl. Pops when it changes */}
+        {showCount && (
+          <g className="font-display" textAnchor="middle" fill="#fff6e2">
+            <motion.text
+              key={wordCount}
+              x="100"
+              y="108"
+              fontSize="40"
+              fontWeight="700"
+              stroke="#4a3508"
+              strokeOpacity="0.5"
+              strokeWidth="3"
+              paintOrder="stroke"
+              initial={{ scale: 1.35 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+            >
+              {wordCount}
+            </motion.text>
+          </g>
+        )}
+
         <defs>
           <linearGradient id="bowlGradient" x1="100" y1="50" x2="100" y2="130" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#a07820" />
@@ -175,19 +199,6 @@ export function Bowl({
           </clipPath>
         </defs>
       </svg>
-
-      {/* Word count badge */}
-      {showCount && (
-        <motion.div
-          key={wordCount}
-          initial={{ scale: 1.3 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-          className="absolute -top-2 -right-2 bg-gold text-soil text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shadow-md"
-        >
-          {wordCount}
-        </motion.div>
-      )}
     </div>
   );
 }
