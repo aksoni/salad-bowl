@@ -30,13 +30,17 @@ export function ActiveRound() {
   const { gameState, myId } = useGameStore();
   const [showTimesUp, setShowTimesUp] = useState(false);
   const isActive = gameState?.currentTurn?.isActive ?? false;
+  // When the last word is guessed the round ends, which also ends the turn. This screen stays
+  // mounted while it fades out, so without this check it would treat that as running out of time
+  // (buzzer and overlay) just as the round summary plays its fanfare
+  const roundOver = gameState?.phase !== 'playing';
 
   // Show "Time's Up!" the moment a turn ends, by comparing with the previous render
   // (React's recommended way to respond to a change, instead of setting state in an effect)
   const [wasActive, setWasActive] = useState(isActive);
   if (isActive !== wasActive) {
     setWasActive(isActive);
-    if (!isActive) setShowTimesUp(true);
+    if (!isActive && !roundOver) setShowTimesUp(true);
   }
 
   // Hide it again after a moment; kept separate so a new turn starting can't cancel it
@@ -52,8 +56,8 @@ export function ActiveRound() {
     const prev = prevIsActive.current;
     prevIsActive.current = isActive;
     if (isActive && !prev) sounds.turnStart();
-    if (!isActive && prev) sounds.timesUp();
-  }, [isActive]);
+    if (!isActive && prev && !roundOver) sounds.timesUp();
+  }, [isActive, roundOver]);
 
   if (!gameState || !gameState.currentTurn) return null;
 
