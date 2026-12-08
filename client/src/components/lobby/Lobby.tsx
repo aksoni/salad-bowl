@@ -27,7 +27,7 @@ export function Lobby() {
   };
 
   const handleStartTeams = () => {
-    socket.emit('teams:setup', undefined as never);
+    socket.emit('teams:setup');
   };
 
   const updateSetting = <K extends keyof RoomSettings>(
@@ -79,6 +79,9 @@ export function Lobby() {
               <Avatar seed={player.avatarSeed} size={22} />
               {player.name}
               {player.isHost && ' (Host)'}
+              {!player.connected && (
+                <span className="font-semibold opacity-60">(away)</span>
+              )}
             </motion.div>
           ))}
         </div>

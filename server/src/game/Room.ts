@@ -32,6 +32,8 @@ export class Room {
   turnTimer: ReturnType<typeof setInterval> | null = null;
   currentWord: Word | null = null;
   clueGiverRotation: [number, number] = [0, 0];
+  // True when the host left the letter on "Random" and this game's letter was picked for them
+  private startingLetterWasRandom = false;
 
   // Session tokens for reconnection: token -> playerId (original)
   sessionTokens = new Map<string, string>();
@@ -144,6 +146,14 @@ export class Room {
 
   hasConnectedPlayers(): boolean {
     return this.players.some((p) => p.connected);
+  }
+
+  // If the starting letter is on "Random" (null), pick one for this game
+  pickStartingLetterIfRandom(): void {
+    if (this.settings.startingLetter !== null) return;
+    const letters = 'ABCDEFGHIJKLMNOPRSTW';
+    this.settings.startingLetter = letters[Math.floor(Math.random() * letters.length)];
+    this.startingLetterWasRandom = true;
   }
 
   updateSettings(settings: Partial<RoomSettings>): void {
@@ -404,7 +414,7 @@ export class Room {
 
     this.phase = 'playing';
     this.fillBowl();
-    this.clueGiverRotation = [0, 0];
+    // Keep clueGiverRotation as-is so each team's turn order carries on into the new round
     this.setupNextTurn();
     return true;
   }
@@ -475,6 +485,11 @@ export class Room {
     this.currentTurn = null;
     this.currentWord = null;
     this.clueGiverRotation = [0, 0];
+    // Put the letter back on "Random" so the next game gets a fresh one
+    if (this.startingLetterWasRandom) {
+      this.settings.startingLetter = null;
+      this.startingLetterWasRandom = false;
+    }
     this.stats = null;
     this.playerCorrectCounts.clear();
     this.playerSkipCounts.clear();

@@ -104,16 +104,18 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
   socket.on('room:rejoin', ({ sessionToken }) => {
     // Try to find which room this token belongs to
     for (const [code, room] of rooms) {
+      // The grace-period timer is keyed by the old socket ID, so look it up before reconnecting
+      const oldId = room.sessionTokens.get(sessionToken);
       const player = room.reconnectPlayer(sessionToken, socket.id);
       if (player) {
-        // Cancel disconnect timer
-        const timer = disconnectTimers.get(socket.id);
-        if (timer) {
-          clearTimeout(timer);
-          disconnectTimers.delete(socket.id);
+        if (oldId) {
+          const timer = disconnectTimers.get(oldId);
+          if (timer) {
+            clearTimeout(timer);
+            disconnectTimers.delete(oldId);
+          }
+          playerRooms.delete(oldId);
         }
-        // Also cancel timer keyed by old ID (we don't know old ID here,
-        // but the token lookup handled the mapping)
 
         playerRooms.set(socket.id, code);
         socket.join(code);
@@ -197,12 +199,7 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
 
     room.phase = 'word-submission';
 
-    // Assign a random starting letter if not set
-    if (room.settings.startingLetter === null) {
-      const letters = 'ABCDEFGHIJKLMNOPRSTW';
-      room.settings.startingLetter =
-        letters[Math.floor(Math.random() * letters.length)];
-    }
+    room.pickStartingLetterIfRandom();
 
     broadcastState(io, room);
   });
@@ -305,6 +302,8 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
   socket.on('turn:end', () => {
     const room = getRoomForPlayer(socket.id);
     if (!room || !room.currentTurn) return;
+    // Only the clue giver (or the host, to unstick a game) can end someone's turn
+    if (socket.id !== room.currentTurn.clueGiverId && !isHost(socket.id, room)) return;
 
     room.endTurn();
     room.setupNextTurn();
@@ -402,21 +401,8 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     const player = room.getPlayer(socket.id);
     if (!player) return;
 
-    // In lobby phase, just remove the player outright
-    if (room.phase === 'lobby') {
-      room.removePlayer(socket.id);
-      playerRooms.delete(socket.id);
-
-      if (room.players.length === 0) {
-        if (room.turnTimer) clearInterval(room.turnTimer);
-        rooms.delete(roomCode);
-      } else {
-        broadcastState(io, room);
-      }
-      return;
-    }
-
-    // During game: mark as disconnected and start grace period
+    // In every phase, lobby included: mark as disconnected and start the grace period,
+    // so a refresh or a phone locking doesn't drop the player (or the host) from the room
     room.disconnectPlayer(socket.id);
 
     // If this player was the active clue giver, pause the turn
