@@ -49,7 +49,7 @@ export function WordSubmission() {
     <div className="flex-1 flex flex-col items-center px-4 pt-2 pb-6 gap-6 max-w-lg mx-auto w-full">
       <div className="text-center">
         <Bowl wordCount={submittedCount * wordsPerPlayer} totalWords={totalPlayers * wordsPerPlayer} stage="whole" fromSlips />
-        <h1 className="text-2xl font-black text-cream mt-2">Fill the Bowl!</h1>
+        <h1 className="font-display text-3xl font-bold text-cream mt-2">Fill the Bowl!</h1>
         {startingLetter && (
           <p className="text-lg font-bold text-gold mt-1">
             Words starting with{' '}

@@ -49,7 +49,7 @@ export function RoundSummary() {
         transition={{ type: 'spring', bounce: 0.4 }}
         className="text-center"
       >
-        <h1 className="text-3xl font-black text-cream">Round Complete!</h1>
+        <h1 className="font-display text-4xl font-bold text-cream">Round Complete!</h1>
         <p className="text-lg font-bold text-parchment">
           {ROUND_LABELS[justFinishedRound]}
         </p>

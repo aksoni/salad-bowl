@@ -15,7 +15,7 @@ interface BowlProps {
   showCount?: boolean;
 }
 
-type Ingredient = 'lettuce' | 'tomato' | 'cucumber' | 'carrot' | 'onion';
+export type Ingredient = 'lettuce' | 'tomato' | 'cucumber' | 'carrot' | 'onion';
 
 // Where pieces sit, filled bottom layer first so the salad heaps up as words go in
 const SLOTS: Array<{ x: number; y: number; r: number; kind: Ingredient }> = [
@@ -247,6 +247,15 @@ function Piece({ kind, stage }: { kind: Ingredient; stage: SaladStage }) {
         </>
       )}
     </g>
+  );
+}
+
+// One whole vegetable on its own, drawn the same way as the ones in the bowl, for decorating screens
+export function VeggieIcon({ kind, size = 48 }: { kind: Ingredient; size?: number }) {
+  return (
+    <svg viewBox="-18 -13 36 26" width={size} height={(size * 26) / 36} aria-hidden="true">
+      <Whole kind={kind} />
+    </svg>
   );
 }
 

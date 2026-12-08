@@ -6,6 +6,7 @@ import { useGameStore } from '../../store/gameStore';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
+import { PILL_BUTTON } from '../ui/styles';
 import { canShare, copyText, isLocalOnlyAddress, shareLink } from '../../lib/share';
 import type { RoomSettings, RoundType } from '@shared/types';
 
@@ -95,9 +96,6 @@ export function Lobby() {
   );
 }
 
-const PILL_BUTTON =
-  'inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cream/15 border-2 border-parchment/40 text-cream font-bold text-sm hover:bg-cream/25 transition-colors cursor-pointer';
-
 // The room code, with ways to get friends in: a QR code to scan off this phone, and a link to send
 function RoomInvite({ roomCode }: { roomCode: string }) {
   const [showQr, setShowQr] = useState(false);
@@ -130,7 +128,7 @@ function RoomInvite({ roomCode }: { roomCode: string }) {
         Room Code
       </p>
       {/* The letter spacing also trails the last letter, so pad the left to keep it centred */}
-      <p className="text-5xl font-black tracking-[0.2em] pl-[0.2em] text-cream">{roomCode}</p>
+      <p className="font-display text-6xl font-bold tracking-[0.15em] pl-[0.15em] text-cream">{roomCode}</p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <button onClick={() => setShowQr(true)} className={PILL_BUTTON}>
           <QrIcon />
@@ -207,7 +205,7 @@ function QrOverlay({
         <div className="bg-white rounded-xl p-3 mt-4 inline-block">
           <QRCodeSVG value={url} size={220} marginSize={0} fgColor="#3d2c34" title={`Join room ${roomCode}`} />
         </div>
-        <p className="mt-3 font-black text-2xl tracking-[0.2em] pl-[0.2em] text-eggplant">{roomCode}</p>
+        <p className="mt-3 font-display font-bold text-3xl tracking-[0.15em] pl-[0.15em] text-eggplant">{roomCode}</p>
         {localOnly && (
           <p className="text-xs text-tomato-dark font-semibold mt-2">
             <LocalOnlyNote />

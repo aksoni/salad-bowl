@@ -40,7 +40,7 @@ export function HelpModal() {
         className="bg-cream rounded-t-lg sm:rounded-lg w-full sm:max-w-md max-h-[85vh] overflow-y-auto p-6 shadow-2xl"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-2xl font-black text-soil">How to Play</h2>
+          <h2 className="font-display text-3xl font-bold text-soil">How to Play</h2>
           <button
             onClick={() => setShowHelp(false)}
             className="w-8 h-8 rounded-full bg-parchment flex items-center justify-center font-bold text-soil cursor-pointer hover:bg-cream-dark transition-colors"

@@ -20,13 +20,17 @@ export function Timer({ timeRemaining, totalTime }: TimerProps) {
   const prevTime = useRef(timeRemaining);
 
   useEffect(() => {
-    // Only beep on actual tick-down, not on initial render
-    if (timeRemaining < prevTime.current && isCritical && timeRemaining > 0) {
+    // Only on an actual tick-down, not on the first render: a quiet tick-tock from 10 seconds,
+    // so guessers looking away still feel the clock, then urgent beeps for the last 5
+    const tickedDown = timeRemaining < prevTime.current && timeRemaining > 0;
+    if (tickedDown && isCritical) {
       sounds.timerBeep();
       try { navigator.vibrate?.(100); } catch { /* iOS graceful degradation */ }
+    } else if (tickedDown && isLow) {
+      sounds.tick(timeRemaining % 2 === 0);
     }
     prevTime.current = timeRemaining;
-  }, [timeRemaining, isCritical]);
+  }, [timeRemaining, isCritical, isLow]);
 
   const strokeColor = isCritical
     ? '#e05545'

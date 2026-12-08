@@ -16,7 +16,7 @@ export function TimesUpOverlay() {
         transition={{ type: 'spring', bounce: 0.5 }}
         className="text-center"
       >
-        <p className="text-6xl font-black text-white drop-shadow-lg">
+        <p className="font-display text-6xl font-bold text-white drop-shadow-lg">
           Time's Up!
         </p>
         <p className="text-2xl mt-2">⏰</p>

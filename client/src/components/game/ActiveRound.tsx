@@ -90,7 +90,7 @@ export function ActiveRound() {
         transition={{ type: 'spring', stiffness: 200, damping: 20 }}
         className="text-center"
       >
-        <h2 className="text-xl font-black text-cream">
+        <h2 className="font-display text-2xl font-bold text-cream leading-tight">
           Round {gameState.currentRound + 1}: {roundInfo.name}
         </h2>
         <p className="text-sm font-semibold text-parchment">

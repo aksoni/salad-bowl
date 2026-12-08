@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { socket } from '../../lib/socket';
 import { useGameStore } from '../../store/gameStore';
@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Bowl } from '../ui/Bowl';
 import { WaitingForHost } from '../ui/WaitingForHost';
+import { sounds } from '../../lib/sounds';
 
 const VEGGIE_CONFETTI = ['🥬', '🥕', '🍅', '🥑', '🌽', '🫑', '🥒', '🍆'];
 
@@ -20,7 +21,7 @@ function ConfettiPiece({ delay }: { delay: number }) {
 
   return (
     <motion.div
-      className="fixed text-2xl pointer-events-none select-none"
+      className="absolute text-2xl select-none"
       style={{ left: `${piece.x}%`, top: -30 }}
       initial={{ y: -30, rotate: 0, opacity: 1 }}
       animate={{
@@ -42,6 +43,14 @@ function ConfettiPiece({ delay }: { delay: number }) {
 export function GameOver() {
   const { gameState, myId } = useGameStore();
   const [showConfetti, setShowConfetti] = useState(true);
+  const playedSound = useRef(false);
+
+  // Drum roll and applause as the results come in, once
+  useEffect(() => {
+    if (playedSound.current) return;
+    playedSound.current = true;
+    sounds.gameOver();
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setShowConfetti(false), 6000);
@@ -65,11 +74,14 @@ export function GameOver() {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-4 py-6 gap-6 max-w-lg mx-auto w-full relative overflow-hidden">
-      {/* Confetti */}
-      {showConfetti &&
-        Array.from({ length: 30 }).map((_, i) => (
-          <ConfettiPiece key={i} delay={i * 0.15} />
-        ))}
+      {/* Confetti falls behind the title and cards, so it never covers the scores */}
+      {showConfetti && (
+        <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden" aria-hidden="true">
+          {Array.from({ length: 30 }).map((_, i) => (
+            <ConfettiPiece key={i} delay={i * 0.15} />
+          ))}
+        </div>
+      )}
 
       <motion.div
         initial={{ scale: 0, rotate: -10 }}
@@ -79,17 +91,17 @@ export function GameOver() {
       >
         {/* The finished salad, served */}
         <Bowl wordCount={totalWords} totalWords={totalWords} stage="tossed" showCount={false} />
-        <h1 className="text-4xl font-black text-cream">Game Over!</h1>
+        <h1 className="font-display text-5xl font-bold text-cream">Game Over!</h1>
         {winner !== null ? (
           <p
-            className={`text-2xl font-black mt-2 ${
+            className={`font-display text-3xl font-bold mt-2 ${
               winner === 0 ? 'text-avocado-light' : 'text-tomato-light'
             }`}
           >
             {gameState.teams[winner]} Wins!
           </p>
         ) : (
-          <p className="text-2xl font-black mt-2 text-parchment">It's a Tie!</p>
+          <p className="font-display text-3xl font-bold mt-2 text-parchment">It's a Tie!</p>
         )}
       </motion.div>
 

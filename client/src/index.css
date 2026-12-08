@@ -23,6 +23,8 @@
   --color-soil-light: #7a6555;
   --color-gold: #e8af2a;
   --font-family-sans: "Nunito", sans-serif;
+  /* Rounded and playful, for the logo, screen titles and the word on the slip */
+  --font-display: "Fredoka", "Nunito", sans-serif;
 }
 
 * {
@@ -45,4 +47,18 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+/* A slip of paper torn from a pad, like the ones the words go into the bowl on: zigzag top and
+   bottom edges cut with a mask. Put the drop shadow on a wrapper (filter: drop-shadow), since the
+   mask would clip a box-shadow */
+.paper-slip {
+  --tooth: 12px;
+  background: linear-gradient(172deg, #fffdf8 0%, #fbf3e2 60%, #f3e6c9 100%);
+  -webkit-mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x;
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x;
 }

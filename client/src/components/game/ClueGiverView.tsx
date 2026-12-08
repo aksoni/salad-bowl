@@ -10,8 +10,15 @@ import { saladStageForRound } from '../../lib/salad';
 import { Card } from '../ui/Card';
 
 
-const ACTION_BUTTON =
-  'min-h-[76px] !border-cream/60 !shadow-[0_5px_0_rgba(0,0,0,0.3)] active:translate-y-[3px] active:!shadow-[0_2px_0_rgba(0,0,0,0.3)]';
+// A light outline keeps the two buttons standing out on either team's colour
+const ACTION_BUTTON = 'min-h-[76px] ring-[3px] ring-cream/55';
+
+// Each slip sits at its own slight angle, like a scrap of paper pulled from the bowl
+function tiltFor(word: string): number {
+  let hash = 0;
+  for (let i = 0; i < word.length; i++) hash = (hash * 31 + word.charCodeAt(i)) | 0;
+  return ((Math.abs(hash) % 9) - 4) * 0.5; // -2 to 2 degrees
+}
 
 export function ClueGiverView() {
   const { gameState, currentWord } = useGameStore();
@@ -127,11 +134,14 @@ export function ClueGiverView() {
           transition={{ duration: 0.25 }}
           className="w-full"
         >
-          <Card variant="elevated" className="text-center !py-10">
-            <p className="text-3xl md:text-4xl font-black text-eggplant-dark">
-              {currentWord ?? '...'}
-            </p>
-          </Card>
+          {/* The word on a paper slip; the shadow is on the wrapper because the torn edges are a mask */}
+          <div className="drop-shadow-[0_6px_6px_rgba(0,0,0,0.35)]">
+            <div className="paper-slip px-6 py-11 text-center" style={{ rotate: `${tiltFor(currentWord ?? '')}deg` }}>
+              <p className="font-display text-3xl md:text-4xl font-semibold text-eggplant-dark break-words">
+                {currentWord ?? '...'}
+              </p>
+            </div>
+          </div>
         </motion.div>
       </AnimatePresence>
 
@@ -154,7 +164,7 @@ export function ClueGiverView() {
           <span className="text-lg">Skip</span>
           <span className="text-xs font-semibold opacity-80">−1 point</span>
         </Button>
-        <Button className={`flex-[2] !text-2xl ${ACTION_BUTTON}`} onClick={handleCorrect}>
+        <Button className={`flex-[2] font-display !text-2xl ${ACTION_BUTTON}`} onClick={handleCorrect}>
           Got it!
         </Button>
       </div>
