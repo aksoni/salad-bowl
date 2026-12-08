@@ -157,10 +157,9 @@ export const sounds = {
     playNoise({ duration: 0.34, gain: 0.8, filter: 'bandpass', frequency: 1800, sweepTo: 320, q: 0.8, attack: 0.1 });
   },
 
-  // A quiet clock tick for 10 seconds to 6, alternating pitch like a tick-tock
+  // A soft, low tick-tock for 10 seconds to 6: felt more than heard
   tick(high: boolean) {
-    playTone(high ? 1250 : 950, 0.04, 'sine', 0.06);
-    playNoise({ duration: 0.02, gain: 0.04, filter: 'highpass', frequency: 4000 });
+    playTone(high ? 660 : 520, 0.05, 'sine', 0.018);
   },
 
   // The last 5 seconds: louder, more urgent beeps
@@ -178,6 +177,14 @@ export const sounds = {
   turnStart() {
     playTone(660, 0.12, 'sine', 0.08);
     playTone(880, 0.15, 'sine', 0.08, 0.1);
+  },
+
+  // The clue giver got every word they could this turn (only their skipped ones are left):
+  // a happy little rising run, nothing like the time's-up buzzer
+  bowlCleared() {
+    playTone(659, 0.1, 'sine', 0.1);
+    playTone(784, 0.1, 'sine', 0.1, 0.09);
+    playTone(988, 0.18, 'sine', 0.1, 0.18);
   },
 
   timesUp() {

@@ -100,7 +100,7 @@ export function HelpModal() {
               <li>Teams alternate turns — one player gives clues, teammates guess</li>
               <li>Each turn has a timer (default 60 seconds)</li>
               <li>Correct guesses earn <strong>+1 point</strong></li>
-              <li>Skipping costs <strong>-1 point</strong></li>
+              <li>Skipping costs <strong>-1 point</strong>, and you can't come back to that word: it goes back in the bowl for the next player</li>
               <li>When the bowl is empty, the round ends and words go back in</li>
               <li>Team with the most total points after all rounds wins!</li>
             </ul>

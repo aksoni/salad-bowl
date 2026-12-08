@@ -62,6 +62,10 @@ export interface GameStats {
   speedDemon: { playerName: string; count: number } | null; // most words in one turn
 }
 
+// Why the last turn ended early, so screens can say so: the timer ran out, or the clue giver got
+// every word left except the ones they skipped (those go back in for the next player)
+export type TurnEndReason = 'time-up' | 'out-of-words';
+
 export interface GameState {
   roomCode: string;
   phase: GamePhase;
@@ -74,6 +78,7 @@ export interface GameState {
   currentTurn: CurrentTurn | null;
   roundScores: Array<[number, number]>;
   stats: GameStats | null;
+  lastTurnEnd: TurnEndReason | null;
 }
 
 // Client -> Server events

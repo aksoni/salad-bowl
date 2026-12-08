@@ -59,7 +59,7 @@ function startTurnTimer(io: IO, room: Room): void {
     });
 
     if (room.currentTurn.timeRemaining <= 0) {
-      room.endTurn();
+      room.endTurn('time-up');
       room.setupNextTurn();
       broadcastState(io, room);
     }
@@ -280,7 +280,11 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
 
     room.markCorrect();
 
-    if (room.bowl.length === 0) {
+    if (room.onlySkippedWordsLeft) {
+      room.endTurn('out-of-words');
+      room.setupNextTurn();
+      broadcastState(io, room);
+    } else if (room.bowl.length === 0) {
       room.endRound();
       broadcastState(io, room);
     } else {

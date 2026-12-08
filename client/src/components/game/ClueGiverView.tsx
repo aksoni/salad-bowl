@@ -35,9 +35,9 @@ export function ClueGiverView() {
 
   const handleCorrect = () => {
     setLastAction('correct');
-    // The bowl count includes this word, so 1 means it's the round's last. That ends the round,
-    // and the round summary's fanfare (which opens with the same notes) plays right away;
-    // skip the chime so the two don't sound on top of each other
+    // The bowl count includes this word, so 1 means it's the last one left. That ends the round
+    // (fanfare) or, if words were skipped this turn, the turn ("Bowl Cleared!" sound); either
+    // plays right away, so skip the chime so the two don't sound on top of each other
     if (gameState.bowlCount > 1) sounds.correct();
     socket.emit('turn:correct');
   };

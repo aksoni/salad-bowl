@@ -6,7 +6,7 @@ import { ClueGiverView } from './ClueGiverView';
 import { GuesserView } from './GuesserView';
 import { EmojiReactionBar, FloatingReactions } from './EmojiReactions';
 import { TimesUpOverlay } from './TimesUpOverlay';
-import type { RoundType } from '@shared/types';
+import type { RoundType, TurnEndReason } from '@shared/types';
 
 const ROUND_LABELS: Record<RoundType, { name: string; description: string; emoji: string }> = {
   describe: {
@@ -28,27 +28,30 @@ const ROUND_LABELS: Record<RoundType, { name: string; description: string; emoji
 
 export function ActiveRound() {
   const { gameState, myId } = useGameStore();
-  const [showTimesUp, setShowTimesUp] = useState(false);
+  // Which "turn over" message is showing, if any
+  const [turnEndShown, setTurnEndShown] = useState<TurnEndReason | null>(null);
   const isActive = gameState?.currentTurn?.isActive ?? false;
   // When the last word is guessed the round ends, which also ends the turn. This screen stays
   // mounted while it fades out, so without this check it would treat that as running out of time
   // (buzzer and overlay) just as the round summary plays its fanfare
   const roundOver = gameState?.phase !== 'playing';
+  const outOfWords = gameState?.lastTurnEnd === 'out-of-words';
 
-  // Show "Time's Up!" the moment a turn ends, by comparing with the previous render
-  // (React's recommended way to respond to a change, instead of setting state in an effect)
+  // Show "Time's Up!" (or "Bowl Cleared!") the moment a turn ends, by comparing with the previous
+  // render (React's recommended way to respond to a change, instead of setting state in an effect)
   const [wasActive, setWasActive] = useState(isActive);
   if (isActive !== wasActive) {
     setWasActive(isActive);
-    if (!isActive && !roundOver) setShowTimesUp(true);
+    if (!isActive && !roundOver) setTurnEndShown(outOfWords ? 'out-of-words' : 'time-up');
   }
 
-  // Hide it again after a moment; kept separate so a new turn starting can't cancel it
+  // Hide it again after a moment (longer when there's a line to read); kept separate so a new
+  // turn starting can't cancel it
   useEffect(() => {
-    if (!showTimesUp) return;
-    const timer = setTimeout(() => setShowTimesUp(false), 1500);
+    if (!turnEndShown) return;
+    const timer = setTimeout(() => setTurnEndShown(null), turnEndShown === 'out-of-words' ? 2500 : 1500);
     return () => clearTimeout(timer);
-  }, [showTimesUp]);
+  }, [turnEndShown]);
 
   // Sounds when a turn starts or ends
   const prevIsActive = useRef<boolean | null>(null);
@@ -56,8 +59,11 @@ export function ActiveRound() {
     const prev = prevIsActive.current;
     prevIsActive.current = isActive;
     if (isActive && !prev) sounds.turnStart();
-    if (!isActive && prev && !roundOver) sounds.timesUp();
-  }, [isActive, roundOver]);
+    if (!isActive && prev && !roundOver) {
+      if (outOfWords) sounds.bowlCleared();
+      else sounds.timesUp();
+    }
+  }, [isActive, roundOver, outOfWords]);
 
   if (!gameState || !gameState.currentTurn) return null;
 
@@ -78,8 +84,8 @@ export function ActiveRound() {
 
       {/* Times Up overlay */}
       <AnimatePresence>
-        {showTimesUp && (
-          <TimesUpOverlay />
+        {turnEndShown && (
+          <TimesUpOverlay reason={turnEndShown} />
         )}
       </AnimatePresence>
 

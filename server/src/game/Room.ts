@@ -8,6 +8,7 @@ import type {
   RoomSettings,
   Word,
   CurrentTurn,
+  TurnEndReason,
 } from '../../../shared/types.js';
 
 const DEFAULT_SETTINGS: RoomSettings = {
@@ -31,6 +32,9 @@ export class Room {
   currentTurn: CurrentTurn | null = null;
   turnTimer: ReturnType<typeof setInterval> | null = null;
   currentWord: Word | null = null;
+  // Words skipped this turn: out of the bowl until the turn ends, then back in for the next player
+  private setAside: Word[] = [];
+  lastTurnEnd: TurnEndReason | null = null;
   clueGiverRotation: [number, number] = [0, 0];
   // True when the host left the letter on "Random" and this game's letter was picked for them
   private startingLetterWasRandom = false;
@@ -239,6 +243,13 @@ export class Room {
 
   fillBowl(): void {
     this.bowl = [...this.words].sort(() => Math.random() - 0.5);
+    this.setAside = [];
+  }
+
+  // Every word left in the bowl was guessed, but the clue giver skipped some this turn: those
+  // can't come back until the next player, so the turn ends rather than the round
+  get onlySkippedWordsLeft(): boolean {
+    return this.bowl.length === 0 && this.setAside.length > 0;
   }
 
   setupNextTurn(): void {
@@ -384,9 +395,10 @@ export class Room {
       (this.wordSkipCounts.get(wordText) ?? 0) + 1
     );
 
-    // Move current word to back of bowl
+    // A skipped word is out for the rest of this turn; endTurn puts it back in the bowl for the
+    // next player. Skipping the bowl's last word isn't allowed (checked above)
     this.bowl = this.bowl.filter((w) => w.id !== this.currentWord!.id);
-    this.bowl.push(this.currentWord);
+    this.setAside.push(this.currentWord);
 
     this.drawNextWord();
   }
@@ -396,12 +408,19 @@ export class Room {
     this.scores[teamIndex] = Math.max(0, this.scores[teamIndex] + delta);
   }
 
-  endTurn(): void {
+  endTurn(reason: TurnEndReason | null = null): void {
     if (this.turnTimer) {
       clearInterval(this.turnTimer);
       this.turnTimer = null;
     }
     this.currentWord = null;
+    this.lastTurnEnd = reason;
+
+    // Mix this turn's skipped words back into the bowl for the next player
+    for (const word of this.setAside) {
+      this.bowl.splice(Math.floor(Math.random() * (this.bowl.length + 1)), 0, word);
+    }
+    this.setAside = [];
 
     if (this.currentTurn) {
       // Record best turn for this clue giver
@@ -497,6 +516,8 @@ export class Room {
     this.phase = 'lobby';
     this.words = [];
     this.bowl = [];
+    this.setAside = [];
+    this.lastTurnEnd = null;
     this.currentRound = 0;
     this.scores = [0, 0];
     this.roundScores = [];
@@ -537,6 +558,7 @@ export class Room {
       currentTurn: this.currentTurn,
       roundScores: this.roundScores,
       stats: this.stats,
+      lastTurnEnd: this.lastTurnEnd,
     };
   }
 }
