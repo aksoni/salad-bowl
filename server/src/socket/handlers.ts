@@ -429,13 +429,13 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
         if (currentRoom.turnTimer) clearInterval(currentRoom.turnTimer);
         rooms.delete(roomCode);
       } else {
-        // If the removed player was the paused clue giver, advance turn
+        // If the removed player was the clue giver, whether mid-turn (paused) or still waiting
+        // to start, move the game on; otherwise nobody else can start a turn and it's stuck
         if (
-          currentRoom.currentTurn?.isPaused &&
-          currentRoom.currentTurn.clueGiverId === socket.id
+          currentRoom.phase === 'playing' &&
+          currentRoom.currentTurn?.clueGiverId === socket.id
         ) {
-          currentRoom.endTurn();
-          currentRoom.setupNextTurn();
+          currentRoom.replaceLeavingClueGiver();
         }
         broadcastState(io, currentRoom);
       }

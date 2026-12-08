@@ -7,11 +7,44 @@ function getCtx(): AudioContext {
   if (!audioCtx) {
     audioCtx = new AudioContext();
   }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
+  // Not just 'suspended': iPhones also report 'interrupted' after the phone locks or a call
+  if (audioCtx.state !== 'running') {
+    void audioCtx.resume();
   }
   return audioCtx;
 }
+
+// Browsers, iPhones especially, only let a page start its audio during a tap. Most sounds here are
+// set off by the game rather than a tap (a guesser never taps during a turn), so a guesser's phone
+// would stay silent all game. Instead, start the audio on the player's first tap anywhere, and
+// again after the phone was locked, since iPhones pause a page's audio then
+const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'] as const;
+
+function unlockAudio(): void {
+  const ctx = getCtx();
+  // Playing a silent sound inside the tap is what unlocks audio on older iPhones
+  const silence = ctx.createBufferSource();
+  silence.buffer = ctx.createBuffer(1, 1, 22050);
+  silence.connect(ctx.destination);
+  silence.start(0);
+  void ctx.resume().then(() => {
+    if (ctx.state === 'running') listenForUnlockTap(false);
+  });
+}
+
+function listenForUnlockTap(on: boolean): void {
+  for (const type of UNLOCK_EVENTS) {
+    if (on) window.addEventListener(type, unlockAudio, { capture: true, passive: true });
+    else window.removeEventListener(type, unlockAudio, { capture: true });
+  }
+}
+
+listenForUnlockTap(true);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && audioCtx && audioCtx.state !== 'running') {
+    listenForUnlockTap(true);
+  }
+});
 
 function playTone(
   frequency: number,

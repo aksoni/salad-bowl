@@ -277,6 +277,24 @@ export class Room {
     this.currentWord = null;
   }
 
+  // The clue giver left the game for good (their grace period ran out). If their turn was under
+  // way, it ends as if time ran out. If it hadn't started, their team keeps the turn and it goes
+  // to the team's next player, so the team doesn't lose a turn
+  replaceLeavingClueGiver(): void {
+    if (!this.currentTurn) return;
+    const { teamIndex, isPaused: turnWasUnderWay } = this.currentTurn;
+    this.endTurn();
+
+    if (turnWasUnderWay || this.getConnectedTeamPlayers(teamIndex).length === 0) {
+      this.setupNextTurn();
+      return;
+    }
+    // The leaving player has already been removed, so whoever was after them in the rotation
+    // has moved into their place: step the rotation back one to land on that player
+    this.clueGiverRotation[teamIndex]--;
+    this.setupTurnForTeam(teamIndex);
+  }
+
   startTurn(): void {
     this.touch();
     if (!this.currentTurn) return;

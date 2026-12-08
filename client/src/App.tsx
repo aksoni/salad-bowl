@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSocket } from './hooks/useSocket';
+import { useWakeLock } from './hooks/useWakeLock';
 import { useGameStore } from './store/gameStore';
 import { Home } from './components/lobby/Home';
 import { Lobby } from './components/lobby/Lobby';
@@ -17,6 +18,8 @@ function App() {
   const { gameState, error, setShowHelp } = useGameStore();
   const mainRef = useRef<HTMLDivElement>(null);
   const phase = gameState?.phase ?? 'home';
+  // Keep phones awake from word entry until the game ends
+  useWakeLock(phase === 'word-submission' || phase === 'playing' || phase === 'round-summary');
 
   useEffect(() => {
     // Auto-focus main container on phase change for screen readers
