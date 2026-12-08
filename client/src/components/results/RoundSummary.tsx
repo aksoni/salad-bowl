@@ -36,6 +36,14 @@ export function RoundSummary() {
     ? gameState.settings.rounds[gameState.currentRound + 1]
     : null;
   const totalWords = gameState.players.length * gameState.settings.wordsPerPlayer;
+  // Whoever emptied the bowl starts the next round with the time they had left (server: Room
+  // carryTurnIntoNewRound), as long as they're still here
+  const lastTurn = gameState.currentTurn;
+  const lastGiver = gameState.players.find((p) => p.id === lastTurn?.clueGiverId);
+  const carryingOn =
+    hasNextRound && lastTurn && lastTurn.timeRemaining > 0 && lastGiver?.connected
+      ? { name: lastGiver.name, seconds: lastTurn.timeRemaining }
+      : null;
 
   const handleNextRound = () => {
     socket.emit('round:next');
@@ -111,6 +119,11 @@ export function RoundSummary() {
           <p className="text-sm text-soil-light mt-1">
             All {gameState.bowlCount || 'the'} words go back in the bowl!
           </p>
+          {carryingOn && (
+            <p className="text-sm font-bold text-leaf-dark mt-2">
+              {carryingOn.name} keeps going with {carryingOn.seconds} seconds left
+            </p>
+          )}
         </Card>
         </motion.div>
       )}

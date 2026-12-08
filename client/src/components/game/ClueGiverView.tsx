@@ -72,6 +72,11 @@ export function ClueGiverView() {
           <p className="text-sm text-soil-light">
             {gameState.bowlCount} words in the bowl
           </p>
+          {timeRemaining < gameState.settings.turnDuration && (
+            <p className="text-sm font-bold text-leaf-dark mt-1">
+              You emptied the bowl, so you keep going with {timeRemaining} seconds left
+            </p>
+          )}
         </Card>
         <Button size="lg" className="w-full" onClick={handleStart}>
           Start My Turn!

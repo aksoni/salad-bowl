@@ -452,7 +452,21 @@ export class Room {
     this.phase = 'playing';
     this.fillBowl();
     // Keep clueGiverRotation as-is so each team's turn order carries on into the new round
-    this.setupNextTurn();
+    if (!this.carryTurnIntoNewRound()) this.setupNextTurn();
+    return true;
+  }
+
+  // Whoever emptied the bowl starts the new round with the time they had left. The finished turn
+  // is still current (its clue giver kept up to date if they reconnected), so it's reused as is.
+  // Falls back to the usual next turn if they ran out the clock or are no longer here
+  private carryTurnIntoNewRound(): boolean {
+    const turn = this.currentTurn;
+    if (!turn || turn.timeRemaining <= 0) return false;
+    const stillHere = this.getConnectedTeamPlayers(turn.teamIndex).some((p) => p.id === turn.clueGiverId);
+    if (!stillHere) return false;
+    turn.isActive = false;
+    turn.isPaused = false;
+    this.currentWord = null;
     return true;
   }
 

@@ -102,6 +102,7 @@ export function HelpModal() {
               <li>Correct guesses earn <strong>+1 point</strong></li>
               <li>Skipping costs <strong>-1 point</strong>, and you can't come back to that word: it goes back in the bowl for the next player</li>
               <li>When the bowl is empty, the round ends and words go back in</li>
+              <li>Whoever empties the bowl starts the next round with the time they had left</li>
               <li>Team with the most total points after all rounds wins!</li>
             </ul>
           </section>

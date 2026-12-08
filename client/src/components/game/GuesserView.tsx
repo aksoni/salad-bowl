@@ -41,6 +41,12 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
           <p className="text-sm text-soil-light mt-1">
             {isMyTeam ? 'Get ready to guess!' : 'Sit back and watch...'}
           </p>
+          {/* A turn that hasn't started with less than the full time carried over from last round */}
+          {timeRemaining < gameState.settings.turnDuration && (
+            <p className="text-sm font-bold text-leaf-dark mt-1">
+              Carrying on from last round with {timeRemaining} seconds left
+            </p>
+          )}
         </Card>
       </div>
     );
