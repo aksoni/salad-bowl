@@ -6,6 +6,19 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Bowl } from '../ui/Bowl';
+import { MAX_WORDS_PER_SLIP, countWords } from '@shared/slips';
+
+// What's wrong with one slip, if anything (an empty slip just isn't ready yet)
+function slipProblem(text: string, startingLetter: string | null): string | undefined {
+  const trimmed = text.trim();
+  if (!trimmed) return undefined;
+  const words = countWords(trimmed);
+  if (words > MAX_WORDS_PER_SLIP) return `Up to ${MAX_WORDS_PER_SLIP} words (this has ${words})`;
+  if (startingLetter && !trimmed.toUpperCase().startsWith(startingLetter)) {
+    return `Must start with ${startingLetter}`;
+  }
+  return undefined;
+}
 
 export function WordSubmission() {
   const { gameState, myId } = useGameStore();
@@ -23,14 +36,7 @@ export function WordSubmission() {
   const isHost = me?.isHost;
   const startingLetter = gameState.settings.startingLetter;
 
-  const allValid = words.every((w) => {
-    const trimmed = w.trim();
-    if (!trimmed) return false;
-    if (startingLetter && !trimmed.toUpperCase().startsWith(startingLetter)) {
-      return false;
-    }
-    return true;
-  });
+  const allValid = words.every((w) => w.trim() && !slipProblem(w, startingLetter));
 
   const handleSubmit = () => {
     if (!allValid) return;
@@ -50,9 +56,12 @@ export function WordSubmission() {
       <div className="text-center">
         <Bowl wordCount={submittedCount * wordsPerPlayer} totalWords={totalPlayers * wordsPerPlayer} stage="whole" fromSlips />
         <h1 className="font-display text-3xl font-bold text-cream mt-2">Fill the Bowl!</h1>
+        <p className="font-semibold text-parchment mt-1 text-balance">
+          A word, name or phrase on each slip, up to {MAX_WORDS_PER_SLIP} words
+        </p>
         {startingLetter && (
           <p className="text-lg font-bold text-gold mt-1">
-            Words starting with{' '}
+            Each one starts with{' '}
             <span className="text-3xl font-black">{startingLetter}</span>
           </p>
         )}
@@ -69,20 +78,14 @@ export function WordSubmission() {
                 transition={{ delay: i * 0.1 }}
               >
                 <Input
-                  placeholder={`Word ${i + 1}${startingLetter ? ` (starts with ${startingLetter})` : ''}`}
+                  placeholder={`Slip ${i + 1}${startingLetter ? ` (starts with ${startingLetter})` : ''}`}
                   value={word}
                   onChange={(e) => {
                     const newWords = [...words];
                     newWords[i] = e.target.value;
                     setWords(newWords);
                   }}
-                  error={
-                    word.trim() &&
-                    startingLetter &&
-                    !word.trim().toUpperCase().startsWith(startingLetter)
-                      ? `Must start with ${startingLetter}`
-                      : undefined
-                  }
+                  error={slipProblem(word, startingLetter)}
                 />
               </motion.div>
             ))}
@@ -105,7 +108,7 @@ export function WordSubmission() {
         >
           <Card className="w-full text-center">
             <p className="text-lg font-bold text-leaf-dark">
-              Your words are in the bowl!
+              Your slips are in the bowl!
             </p>
           </Card>
         </motion.div>

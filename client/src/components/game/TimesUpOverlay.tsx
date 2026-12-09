@@ -3,10 +3,10 @@ import type { TurnEndReason } from '@shared/types';
 
 const MESSAGES: Record<TurnEndReason, { title: string; detail?: string; emoji: string }> = {
   'time-up': { title: "Time's Up!", emoji: '⏰' },
-  // Everything left was guessed except the words skipped this turn
+  // Everything left was guessed except the slips skipped this turn
   'out-of-words': {
     title: 'Bowl Cleared!',
-    detail: 'Skipped words go back in for the next player',
+    detail: 'Skipped slips go back in for the next player',
     emoji: '🥗',
   },
 };

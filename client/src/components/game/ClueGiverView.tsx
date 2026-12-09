@@ -70,7 +70,7 @@ export function ClueGiverView() {
             You're the Clue Giver!
           </p>
           <p className="text-sm text-soil-light">
-            {gameState.bowlCount} words in the bowl
+            {gameState.bowlCount} {gameState.bowlCount === 1 ? 'slip' : 'slips'} in the bowl
           </p>
           {timeRemaining < gameState.settings.turnDuration && (
             <p className="text-sm font-bold text-leaf-dark mt-1">

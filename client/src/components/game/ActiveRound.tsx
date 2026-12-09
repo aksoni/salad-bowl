@@ -11,7 +11,7 @@ import type { RoundType, TurnEndReason } from '@shared/types';
 const ROUND_LABELS: Record<RoundType, { name: string; description: string; emoji: string }> = {
   describe: {
     name: 'Describe It',
-    description: 'Use words to describe — no saying the word!',
+    description: "Say anything but what's on the slip!",
     emoji: '🗣️',
   },
   charades: {

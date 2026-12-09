@@ -124,7 +124,7 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
           {isMyTeam ? (
             <>
               <p className="text-2xl font-black text-leaf-dark">
-                Guess the word!
+                Start guessing!
               </p>
               <p className="text-soil-light font-semibold mt-1">
                 {clueGiver?.name} is giving clues

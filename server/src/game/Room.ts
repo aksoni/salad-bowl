@@ -11,6 +11,7 @@ import type {
   CurrentTurn,
   TurnEndReason,
 } from '../../../shared/types.js';
+import { MAX_WORDS_PER_SLIP, countWords } from '../../../shared/slips.js';
 
 const ROUND_TYPES: readonly RoundType[] = ['describe', 'one-word', 'charades'];
 
@@ -231,12 +232,23 @@ export class Room {
     const player = this.getPlayer(playerId);
     if (!player) return { success: false, error: 'Player not found' };
 
-    // Server-side starting letter validation
+    // The same checks as the entry screen, for a client that skips them
+    if (!Array.isArray(wordTexts) || wordTexts.length !== this.settings.wordsPerPlayer) {
+      return { success: false, error: `Fill in all ${this.settings.wordsPerPlayer} slips` };
+    }
+    for (const w of wordTexts) {
+      if (typeof w !== 'string' || !w.trim()) {
+        return { success: false, error: `Fill in all ${this.settings.wordsPerPlayer} slips` };
+      }
+      if (countWords(w) > MAX_WORDS_PER_SLIP) {
+        return { success: false, error: `Each slip can have up to ${MAX_WORDS_PER_SLIP} words` };
+      }
+    }
     if (this.settings.startingLetter) {
       const letter = this.settings.startingLetter.toUpperCase();
       for (const w of wordTexts) {
         if (!w.trim().toUpperCase().startsWith(letter)) {
-          return { success: false, error: `All words must start with the letter "${letter}"` };
+          return { success: false, error: `Every slip must start with the letter "${letter}"` };
         }
       }
     }

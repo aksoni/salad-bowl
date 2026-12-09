@@ -248,9 +248,9 @@ function SettingsPanel({
     <Card className="w-full">
       <h2 className="font-black text-lg text-soil mb-4">Game Settings</h2>
       <div className="flex flex-col gap-4">
-        {/* Words per player */}
+        {/* Slips per player */}
         <div className="flex items-center justify-between">
-          <span className="font-bold text-sm">Words per player</span>
+          <span className="font-bold text-sm">Slips per player</span>
           <div className="flex items-center gap-2">
             <button
               onClick={() =>
@@ -260,7 +260,7 @@ function SettingsPanel({
                 )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
-              aria-label="Decrease words per player"
+              aria-label="Decrease slips per player"
             >
               -
             </button>
@@ -275,7 +275,7 @@ function SettingsPanel({
                 )
               }
               className="w-8 h-8 rounded-full bg-parchment font-bold text-soil hover:bg-cream-dark transition-colors cursor-pointer"
-              aria-label="Increase words per player"
+              aria-label="Increase slips per player"
             >
               +
             </button>

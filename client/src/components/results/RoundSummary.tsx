@@ -111,7 +111,7 @@ export function RoundSummary() {
             {ROUND_LABELS[nextRound]}
           </p>
           <p className="text-sm text-soil-light mt-1">
-            All {gameState.bowlCount || 'the'} words go back in the bowl!
+            All {gameState.bowlCount || 'the'} slips go back in the bowl!
           </p>
           {carryingOn && (
             <p className="text-sm font-bold text-leaf-dark mt-2">

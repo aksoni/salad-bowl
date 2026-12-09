@@ -7,7 +7,7 @@ import type { RoundType } from '@shared/types';
 const ROUND_HELP: Record<RoundType, { emoji: string; text: ReactNode }> = {
   describe: {
     emoji: '🗣️',
-    text: "Use any words to describe the word — but you can't say the word itself!",
+    text: "Use any words you like to describe what's on the slip, but don't say it!",
   },
   'one-word': {
     emoji: '☝️',
@@ -19,7 +19,7 @@ const ROUND_HELP: Record<RoundType, { emoji: string; text: ReactNode }> = {
   },
   charades: {
     emoji: '🎭',
-    text: 'No talking! Use gestures and body language to act out the word.',
+    text: "No talking! Use gestures and body language to act out what's on the slip.",
   },
 };
 
@@ -78,8 +78,9 @@ export function HelpModal() {
           <section>
             <h3 className="font-black text-leaf-dark text-lg mb-1">The Game</h3>
             <p className="text-sm leading-relaxed">
-              Salad Bowl is a team-based word-guessing game. Players submit words into a bowl,
-              then take turns getting their teammates to guess them across {roundCount}.
+              Salad Bowl is a team guessing game. Everyone writes words, names or phrases on
+              slips for the bowl, then teams take turns getting each other to guess them across{' '}
+              {roundCount}.
             </p>
           </section>
 
@@ -88,8 +89,9 @@ export function HelpModal() {
             <ul className="text-sm leading-relaxed list-disc pl-4 space-y-1">
               <li>Create or join a room with a 4-letter code</li>
               <li>Players are split into 2 teams</li>
-              <li>Each player writes words/phrases starting with the chosen letter</li>
-              <li>All words go into the bowl</li>
+              <li>Each player fills in a few slips: a word, name or phrase of up to 5 words</li>
+              <li>If the host picks a starting letter, every slip starts with it</li>
+              <li>All the slips go into the bowl</li>
             </ul>
           </section>
 
@@ -118,12 +120,12 @@ export function HelpModal() {
           <section>
             <h3 className="font-black text-leaf-dark text-lg mb-1">Key Rules</h3>
             <ul className="text-sm leading-relaxed list-disc pl-4 space-y-1">
-              <li>The <strong>same words</strong> are used in every round (re-shuffled)</li>
+              <li>The <strong>same slips</strong> are used in every round (re-shuffled)</li>
               <li>Teams alternate turns — one player gives clues, teammates guess</li>
               <li>Each turn has a timer (default 60 seconds)</li>
               <li>Correct guesses earn <strong>+1 point</strong></li>
-              <li>Skipping costs <strong>-1 point</strong>, and you can't come back to that word: it goes back in the bowl for the next player</li>
-              <li>When the bowl is empty, the round ends and words go back in</li>
+              <li>Skipping costs <strong>-1 point</strong>, and you can't come back to that slip: it goes back in the bowl for the next player</li>
+              <li>When the bowl is empty, the round ends and the slips go back in</li>
               <li>Whoever empties the bowl starts the next round with the time they had left</li>
               <li>Switching apps is fine: you keep your place. If it's your turn and you're gone for 30 seconds, the turn moves on</li>
               <li>Team with the most total points after all rounds wins!</li>

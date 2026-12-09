@@ -217,13 +217,13 @@ export function GameOver() {
                       )}
                     </div>
                     <div className="flex items-center gap-3 text-sm">
-                      <span className="font-black text-soil" title="Words scored">
+                      <span className="font-black text-soil" title="Slips guessed">
                         {ps.pointsScored}
                       </span>
                       {ps.wordsSkipped > 0 && (
                         <span
                           className="text-tomato font-bold"
-                          title="Words skipped"
+                          title="Slips skipped"
                         >
                           -{ps.wordsSkipped}
                         </span>
@@ -264,7 +264,7 @@ export function GameOver() {
                   <div className="flex items-center gap-2">
                     <span className="text-xl">😰</span>
                     <span className="font-bold text-soil text-sm">
-                      Toughest Word
+                      Hardest to Guess
                     </span>
                   </div>
                   <span className="text-sm font-bold text-tomato-dark">
@@ -277,7 +277,7 @@ export function GameOver() {
                   <div className="flex items-center gap-2">
                     <span className="text-xl">🎯</span>
                     <span className="font-bold text-soil text-sm">
-                      Easiest Word
+                      Easiest to Guess
                     </span>
                   </div>
                   <span className="text-sm font-bold text-avocado-dark">

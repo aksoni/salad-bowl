@@ -85,7 +85,7 @@ export function Bowl({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         role="img"
-        aria-label={showCount ? `${wordCount} ${wordCount === 1 ? 'word' : 'words'} in the bowl` : 'Salad bowl'}
+        aria-label={showCount ? `${wordCount} ${wordCount === 1 ? 'slip' : 'slips'} in the bowl` : 'Salad bowl'}
       >
         {/* Bowl body */}
         <ellipse cx="100" cy="50" rx="95" ry="18" fill="#8b6914" />
