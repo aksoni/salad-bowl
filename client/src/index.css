@@ -34,14 +34,12 @@
 body {
   margin: 0;
   font-family: var(--font-family-sans);
-  background-color: #6b4226;
-  background-image:
-    repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px),
-    repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(0,0,0,0.04) 20px, rgba(0,0,0,0.04) 22px),
-    linear-gradient(180deg, #7a5230 0%, #6b4226 30%, #5e3a22 70%, #6b4226 100%);
+  /* Plum: an eggplant / red-onion colour that's neither team's, so a turn's team colour stands
+     out. The faint leaves over it are a fixed layer in App.tsx, shared with the turn colours.
+     Changed during a turn to colour Safari's bars (App.tsx) */
+  background-color: #46283d;
   color: var(--color-soil);
   min-height: 100dvh;
-  /* Changed during a turn to colour Safari's bars (App.tsx BAR_COLOR) */
   transition: background-color 0.6s;
 }
 

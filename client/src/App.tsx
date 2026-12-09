@@ -15,10 +15,10 @@ import { AnimatePresence, motion } from 'motion/react';
 
 // During a turn the table takes the colour of the team whose turn it is: Avocado, Tomato
 const TEAM_TABLE = ['#486227', '#913421'];
-// The wood (body in index.css; theme-color in index.html)
-const WOOD = '#6b4226';
-// The wood's brown at zero opacity, so fading the team colour in and out doesn't pass through grey
-const NO_TINT = 'rgba(107, 66, 38, 0)';
+// The table between turns (body in index.css; theme-color in index.html; manifest.webmanifest)
+const PLUM = '#46283d';
+// Plum at zero opacity, so fading the team colour in and out doesn't pass through grey
+const NO_TINT = 'rgba(70, 40, 61, 0)';
 // The leaves (public/img/leaves.svg) show up more on the brighter red, so they're toned down there
 const LEAF_OPACITY = [1, 0.7];
 
@@ -34,8 +34,8 @@ function App() {
 
   useEffect(() => {
     // Safari on iOS 26 colours its status bar and tab bar from the body's background colour (and
-    // ignores theme-color). The body's wood gradient covers that colour, so the page is unchanged
-    const color = (turnTeam !== null && TEAM_TABLE[turnTeam]) || WOOD;
+    // ignores theme-color), so the body follows the table's colour
+    const color = (turnTeam !== null && TEAM_TABLE[turnTeam]) || PLUM;
     document.body.style.backgroundColor = color;
     // Older iOS Safari and Android Chrome take the bar colour from theme-color instead
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
@@ -69,8 +69,8 @@ function App() {
 
   return (
     <>
-      {/* Team colour over the wooden table, solid so it matches Safari's bars exactly, with faint
-          leaves for texture in place of the wood grain. Behind everything else */}
+      {/* During a turn, the team's colour over the plum table, solid so it matches Safari's bars
+          exactly. Faint leaves over both, on every screen. Behind everything else */}
       <motion.div
         aria-hidden="true"
         className="fixed inset-0 -z-10 pointer-events-none"
@@ -82,7 +82,7 @@ function App() {
         aria-hidden="true"
         className="fixed inset-0 -z-10 pointer-events-none bg-[url(/img/leaves.svg)] bg-size-[300px]"
         initial={false}
-        animate={{ opacity: turnTeam !== null ? (LEAF_OPACITY[turnTeam] ?? 1) : 0 }}
+        animate={{ opacity: turnTeam !== null ? (LEAF_OPACITY[turnTeam] ?? 1) : 1 }}
         transition={{ duration: 0.6 }}
       />
 

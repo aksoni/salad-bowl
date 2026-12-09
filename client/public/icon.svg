@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#8a5c36"/>
-      <stop offset="1" stop-color="#5e3a22"/>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5a3350"/>
+      <stop offset="1" stop-color="#3b2034"/>
     </linearGradient>
     <linearGradient id="bowl" x1="100" y1="50" x2="100" y2="130" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#c49a30"/>
@@ -13,7 +13,7 @@
       <ellipse cx="100" cy="55" rx="80" ry="10"/>
     </clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#wood)"/>
+  <rect width="512" height="512" rx="112" fill="url(#table)"/>
   <!-- Bowl, in the same 200 x 140 drawing as the game's bowl -->
   <g transform="translate(51 146) scale(2.05)">
     <ellipse cx="100" cy="50" rx="95" ry="18" fill="#8b6914"/>

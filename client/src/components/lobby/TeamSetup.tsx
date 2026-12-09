@@ -18,7 +18,7 @@ function EditableTeamName({
   teamIndex: number;
   name: string;
   isHost: boolean;
-  // Background color of the name banner; the text is cream so it reads on the wood table
+  // Background color of the name banner; the text is cream so it reads on the table
   bannerClass: string;
 }) {
   const [editing, setEditing] = useState(false);
