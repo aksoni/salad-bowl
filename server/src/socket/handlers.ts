@@ -1,7 +1,18 @@
 import type { Server, Socket } from 'socket.io';
 import type { ClientEvents, ServerEvents } from '../../../shared/types.js';
 import { Room } from '../game/Room.js';
-import { forgetRoom, isSaved, loadRoom, loadRoomWithSession, saveSoon, sweepSavedRooms } from '../game/persist.js';
+import {
+  forgetRoom,
+  handOverRooms,
+  hasHandedOver,
+  isSaved,
+  joinServers,
+  loadRoom,
+  loadRoomWithSession,
+  olderServersGone,
+  saveSoon,
+  sweepSavedRooms,
+} from '../game/persist.js';
 
 type IO = Server<ClientEvents, ServerEvents>;
 type ClientSocket = Socket<ClientEvents, ServerEvents>;
@@ -85,8 +96,13 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     broadcastState(io, room);
   });
 
-  socket.on('room:join', ({ roomCode, playerName }) => {
+  socket.on('room:join', async ({ roomCode, playerName }) => {
     const code = roomCode.toUpperCase();
+    if (!rooms.has(code)) {
+      // Perhaps a room saved by another server: once it has handed over, if it's still running
+      await olderServersGone();
+      if (hasHandedOver() || !socket.connected) return;
+    }
     const room = rooms.get(code) ?? adoptSavedRoom(io, loadRoom(code));
 
     if (!room) {
@@ -107,12 +123,15 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     broadcastState(io, room);
   });
 
-  socket.on('room:rejoin', ({ sessionToken }) => {
-    // The room this session belongs to: one in memory, or else one saved by a server that has
-    // since restarted
-    for (const room of rooms.values()) {
-      if (rejoinRoom(io, socket, room, sessionToken)) return;
-    }
+  socket.on('room:rejoin', async ({ sessionToken }) => {
+    // The room this session belongs to: one in memory, or else one saved by another server, which
+    // has stopped or is handing over to this one (see persist.ts)
+    const rejoinInMemory = () => [...rooms.values()].some((room) => rejoinRoom(io, socket, room, sessionToken));
+    if (rejoinInMemory()) return;
+    await olderServersGone();
+    if (hasHandedOver() || !socket.connected) return;
+    // Another player's rejoin may have read the room in the meantime
+    if (rejoinInMemory()) return;
     const saved = adoptSavedRoom(io, loadRoomWithSession(sessionToken, (code) => rooms.has(code)));
     if (saved && rejoinRoom(io, socket, saved, sessionToken)) return;
 
@@ -447,7 +466,7 @@ function rejoinRoom(io: IO, socket: ClientSocket, room: Room, sessionToken: stri
 // A room read back from its file after the server restarted. Its players are all away until they
 // rejoin, so each gets the timers they'd get on disconnecting
 function adoptSavedRoom(io: IO, room: Room | null): Room | undefined {
-  if (!room) return undefined;
+  if (!room || hasHandedOver()) return undefined;
   rooms.set(room.code, room);
   for (const player of room.players) {
     startRemovalTimer(io, room.code, player.id);
@@ -523,6 +542,29 @@ function getRoomForPlayer(socketId: string): Room | undefined {
 function isHost(socketId: string, room: Room): boolean {
   const player = room.getPlayer(socketId);
   return player?.isHost ?? false;
+}
+
+// Joins the servers sharing the rooms folder, ready to hand this one's games over to a newer one:
+// saved, out of memory, and their players sent on to reconnect (see persist.ts)
+export function startHandover(io: IO): void {
+  joinServers(() => {
+    if (hasHandedOver()) return;
+    for (const room of rooms.values()) {
+      if (room.turnTimer) clearInterval(room.turnTimer);
+    }
+    for (const timers of [disconnectTimers, awayTimers]) {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    }
+    handOverRooms();
+    const count = rooms.size;
+    rooms.clear();
+    playerRooms.clear();
+    // Closing the connection itself, rather than disconnecting: phones reconnect after a dropped
+    // connection, but take a disconnect as meant and stay off
+    for (const socket of io.sockets.sockets.values()) socket.conn.close();
+    console.log(`Handed ${count} room(s) over to a newer server`);
+  });
 }
 
 export function startRoomCleanup(): void {

@@ -5,8 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
 import type { ClientEvents, ServerEvents } from '../../shared/types.js';
-import { registerHandlers, startRoomCleanup } from './socket/handlers.js';
-import { saveAllNow } from './game/persist.js';
+import { registerHandlers, startHandover, startRoomCleanup } from './socket/handlers.js';
+import { hasHandedOver, leaveServers, saveAllNow, takeOver } from './game/persist.js';
 
 const app = express();
 const httpServer = createServer(app);
@@ -46,6 +46,13 @@ const io = new Server<ClientEvents, ServerEvents>(httpServer, {
 });
 
 io.on('connection', (socket) => {
+  // Once this server has handed its games to a newer one, players belong there (see persist.ts)
+  // (Closing the connection itself, so it reconnects: see startHandover)
+  if (hasHandedOver()) {
+    socket.conn.close();
+    return;
+  }
+  takeOver();
   console.log(`Player connected: ${socket.id}`);
   registerHandlers(io, socket);
 
@@ -55,12 +62,16 @@ io.on('connection', (socket) => {
 });
 
 startRoomCleanup();
+startHandover(io);
 
-// Stopping (a deploy, Azure restarting the app, or the dev server reloading): write every room's
-// latest changes first, so its game carries on when the server is back
+// Stopping (the dev server reloading, or a host that says so first): write every room's latest
+// changes, so its game carries on when the server is back. Azure's stop doesn't seem to reach the
+// server (it's killed 5 seconds later), but every change is saved within a quarter second anyway,
+// and on a deploy or restart the games have usually been handed over by then (see persist.ts)
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.on(signal, () => {
     saveAllNow();
+    leaveServers();
     process.exit(0);
   });
 }
