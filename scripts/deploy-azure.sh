@@ -6,8 +6,10 @@
 # Needs the Azure CLI, signed in (az login). The web app runs:
 #   node server/dist/server/src/index.js
 # which serves both the game's pages (client/dist) and its live connection (socket.io).
-# Rooms live in the server's memory, so keep the app on a single instance, with WebSockets
-# and Always On turned on. A deploy restarts the app, which ends any games in progress.
+# Keep the app on a single instance, with WebSockets and Always On turned on. Games in progress
+# carry on through a deploy: rooms are saved in /home, and the old server hands them to the new one.
+#
+# The tests run first (npm test, about 30 seconds); if any fail, nothing is deployed.
 set -euo pipefail
 
 RG=${1:?usage: deploy-azure.sh <resource-group> <app-name>}
@@ -15,6 +17,14 @@ APP=${2:?usage: deploy-azure.sh <resource-group> <app-name>}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
+
+echo "Testing..."
+if ! (cd "$ROOT" && npm test --silent) >"$STAGE/tests.log" 2>&1; then
+  cat "$STAGE/tests.log"
+  echo "Tests failed, so nothing was deployed."
+  exit 1
+fi
+echo "All $(sed -n 's/^ℹ tests //p' "$STAGE/tests.log") tests passed"
 
 echo "Building..."
 (cd "$ROOT/client" && npm run build)
