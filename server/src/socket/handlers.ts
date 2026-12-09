@@ -1,6 +1,7 @@
 import type { Server, Socket } from 'socket.io';
 import type { ClientEvents, ServerEvents } from '../../../shared/types.js';
 import { Room } from '../game/Room.js';
+import { forgetRoom, isSaved, loadRoom, loadRoomWithSession, saveSoon } from '../game/persist.js';
 
 type IO = Server<ClientEvents, ServerEvents>;
 type ClientSocket = Socket<ClientEvents, ServerEvents>;
@@ -28,12 +29,13 @@ function generateRoomCode(): string {
     code = Array.from({ length: 4 }, () =>
       chars[Math.floor(Math.random() * chars.length)]
     ).join('');
-  } while (rooms.has(code));
+  } while (rooms.has(code) || isSaved(code));
   return code;
 }
 
 function broadcastState(io: IO, room: Room): void {
   io.to(room.code).emit('game:state', room.getPublicState());
+  saveSoon(room);
 }
 
 function sendWordToClueGiver(io: IO, room: Room): void {
@@ -57,6 +59,7 @@ function startTurnTimer(io: IO, room: Room): void {
     if (room.currentTurn.isPaused) return;
 
     room.currentTurn.timeRemaining--;
+    saveSoon(room);
     io.to(room.code).emit('turn:tick', {
       timeRemaining: room.currentTurn.timeRemaining,
     });
@@ -84,7 +87,7 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
 
   socket.on('room:join', ({ roomCode, playerName }) => {
     const code = roomCode.toUpperCase();
-    const room = rooms.get(code);
+    const room = rooms.get(code) ?? adoptSavedRoom(io, loadRoom(code));
 
     if (!room) {
       socket.emit('game:error', { message: 'Room not found' });
@@ -105,41 +108,13 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
   });
 
   socket.on('room:rejoin', ({ sessionToken }) => {
-    // Try to find which room this token belongs to
-    for (const [code, room] of rooms) {
-      // The grace-period timer is keyed by the old socket ID, so look it up before reconnecting
-      const oldId = room.sessionTokens.get(sessionToken);
-      const player = room.reconnectPlayer(sessionToken, socket.id);
-      if (player) {
-        if (oldId) {
-          clearPlayerTimers(oldId);
-          playerRooms.delete(oldId);
-        }
-        if (room.currentTurn?.clueGiverId === socket.id) room.turnPassesAt = null;
-
-        playerRooms.set(socket.id, code);
-        socket.join(code);
-
-        // Send new session token
-        const newToken = room.getNewSessionToken(socket.id);
-        if (newToken) {
-          socket.emit('game:session', { sessionToken: newToken });
-        }
-
-        // If the turn was paused because this player disconnected, resume
-        if (
-          room.currentTurn?.isPaused &&
-          room.currentTurn.clueGiverId === socket.id
-        ) {
-          room.resumeTurn();
-          startTurnTimer(io, room);
-          sendWordToClueGiver(io, room);
-        }
-
-        broadcastState(io, room);
-        return;
-      }
+    // The room this session belongs to: one in memory, or else one saved by a server that has
+    // since restarted
+    for (const room of rooms.values()) {
+      if (rejoinRoom(io, socket, room, sessionToken)) return;
     }
+    const saved = adoptSavedRoom(io, loadRoomWithSession(sessionToken, (code) => rooms.has(code)));
+    if (saved && rejoinRoom(io, socket, saved, sessionToken)) return;
 
     socket.emit('game:error', { message: 'Session expired. Please rejoin.' });
   });
@@ -436,6 +411,52 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
   });
 }
 
+// Puts a returning player back in their room, if the session is one of its players'
+function rejoinRoom(io: IO, socket: ClientSocket, room: Room, sessionToken: string): boolean {
+  // The grace-period timer is keyed by the old socket ID, so look it up before reconnecting
+  const oldId = room.sessionTokens.get(sessionToken);
+  const player = room.reconnectPlayer(sessionToken, socket.id);
+  if (!player) return false;
+
+  if (oldId) {
+    clearPlayerTimers(oldId);
+    playerRooms.delete(oldId);
+  }
+  if (room.currentTurn?.clueGiverId === socket.id) room.turnPassesAt = null;
+
+  playerRooms.set(socket.id, room.code);
+  socket.join(room.code);
+
+  // Send new session token
+  const newToken = room.getNewSessionToken(socket.id);
+  if (newToken) {
+    socket.emit('game:session', { sessionToken: newToken });
+  }
+
+  // If the turn was paused because this player disconnected (or the server restarted), resume
+  if (room.currentTurn?.isPaused && room.currentTurn.clueGiverId === socket.id) {
+    room.resumeTurn();
+    startTurnTimer(io, room);
+    sendWordToClueGiver(io, room);
+  }
+
+  broadcastState(io, room);
+  return true;
+}
+
+// A room read back from its file after the server restarted. Its players are all away until they
+// rejoin, so each gets the timers they'd get on disconnecting
+function adoptSavedRoom(io: IO, room: Room | null): Room | undefined {
+  if (!room) return undefined;
+  rooms.set(room.code, room);
+  for (const player of room.players) {
+    startRemovalTimer(io, room.code, player.id);
+    if (room.gameUnderWay) startAwayTimer(io, room, player.id);
+  }
+  console.log(`Restored room ${room.code}`);
+  return room;
+}
+
 function startRemovalTimer(io: IO, roomCode: string, playerId: string): void {
   const timer = setTimeout(() => {
     disconnectTimers.delete(playerId);
@@ -451,6 +472,7 @@ function startRemovalTimer(io: IO, roomCode: string, playerId: string): void {
     if (!room.hasConnectedPlayers()) {
       if (room.turnTimer) clearInterval(room.turnTimer);
       rooms.delete(roomCode);
+      forgetRoom(roomCode);
     } else {
       broadcastState(io, room);
     }
@@ -513,6 +535,7 @@ export function startRoomCleanup(): void {
       ) {
         if (room.turnTimer) clearInterval(room.turnTimer);
         rooms.delete(code);
+        forgetRoom(code);
         console.log(`Cleaned up inactive room: ${code}`);
       }
     }

@@ -15,6 +15,38 @@ import { MAX_WORDS_PER_SLIP, countWords } from '../../../shared/slips.js';
 
 const ROUND_TYPES: readonly RoundType[] = ['describe', 'one-word', 'charades'];
 
+// Everything needed to carry a room over a server restart (see persist.ts). Maps are stored as
+// lists of entries, and the turn order by player id
+export interface RoomSnapshot {
+  version: 1;
+  code: string;
+  phase: GamePhase;
+  players: Player[];
+  settings: RoomSettings;
+  teams: [string, string];
+  words: Word[];
+  bowl: Word[];
+  setAside: Word[];
+  currentRound: number;
+  scores: [number, number];
+  roundScores: Array<[number, number]>;
+  currentTurn: CurrentTurn | null;
+  currentWordId: string | null;
+  lastTurnEnd: TurnEndReason | null;
+  turnsStarted: number;
+  lastTurnStarted: Array<[string, number]>;
+  startingLetterWasRandom: boolean;
+  sessionTokens: Array<[string, string]>;
+  playerCorrectCounts: Array<[string, number]>;
+  playerSkipCounts: Array<[string, number]>;
+  playerBestTurns: Array<[string, number]>;
+  wordSkipCounts: Array<[string, number]>;
+  wordGuessedCounts: Array<[string, number]>;
+  currentTurnCorrectCount: number;
+  stats: GameStats | null;
+  lastActivity: number;
+}
+
 const DEFAULT_SETTINGS: RoomSettings = {
   wordsPerPlayer: 3,
   turnDuration: 60,
@@ -141,6 +173,21 @@ export class Room {
     // Update player
     player.id = newSocketId;
     player.connected = true;
+
+    // Their stats, slips and results are filed under their id, which changes with each connection
+    for (const counts of [this.playerCorrectCounts, this.playerSkipCounts, this.playerBestTurns]) {
+      const n = counts.get(oldId);
+      if (n !== undefined) {
+        counts.delete(oldId);
+        counts.set(newSocketId, n);
+      }
+    }
+    for (const word of this.words) {
+      if (word.submittedBy === oldId) word.submittedBy = newSocketId;
+    }
+    for (const ps of this.stats?.playerStats ?? []) {
+      if (ps.playerId === oldId) ps.playerId = newSocketId;
+    }
 
     // If this player was the clue giver, update the turn reference
     if (this.currentTurn && this.currentTurn.clueGiverId === oldId) {
@@ -612,6 +659,79 @@ export class Room {
       clearInterval(this.turnTimer);
       this.turnTimer = null;
     }
+  }
+
+  snapshot(): RoomSnapshot {
+    return {
+      version: 1,
+      code: this.code,
+      phase: this.phase,
+      players: this.players,
+      settings: this.settings,
+      teams: this.teams,
+      words: this.words,
+      bowl: this.bowl,
+      setAside: this.setAside,
+      currentRound: this.currentRound,
+      scores: this.scores,
+      roundScores: this.roundScores,
+      currentTurn: this.currentTurn,
+      currentWordId: this.currentWord?.id ?? null,
+      lastTurnEnd: this.lastTurnEnd,
+      turnsStarted: this.turnsStarted,
+      lastTurnStarted: [...this.lastTurnStarted].map(([player, n]) => [player.id, n]),
+      startingLetterWasRandom: this.startingLetterWasRandom,
+      sessionTokens: [...this.sessionTokens],
+      playerCorrectCounts: [...this.playerCorrectCounts],
+      playerSkipCounts: [...this.playerSkipCounts],
+      playerBestTurns: [...this.playerBestTurns],
+      wordSkipCounts: [...this.wordSkipCounts],
+      wordGuessedCounts: [...this.wordGuessedCounts],
+      currentTurnCorrectCount: this.currentTurnCorrectCount,
+      stats: this.stats,
+      lastActivity: this.lastActivity,
+    };
+  }
+
+  // A room saved by a server that has since stopped. Nobody is connected to this one yet: each
+  // player is away until they rejoin, and a turn that was running waits for its clue giver
+  static restore(saved: RoomSnapshot): Room {
+    const room = new Room(saved.code);
+    room.phase = saved.phase;
+    room.players = saved.players.map((p) => ({ ...p, connected: false }));
+    room.settings = saved.settings;
+    room.teams = saved.teams;
+    // The bowl, set-aside slips and current slip are the same objects as in words, as before
+    room.words = saved.words;
+    const byId = new Map(room.words.map((w) => [w.id, w]));
+    const same = (w: Word) => byId.get(w.id) ?? w;
+    room.bowl = saved.bowl.map(same);
+    room.setAside = saved.setAside.map(same);
+    room.currentWord = saved.currentWordId ? (byId.get(saved.currentWordId) ?? null) : null;
+    room.currentRound = saved.currentRound;
+    room.scores = saved.scores;
+    room.roundScores = saved.roundScores;
+    room.currentTurn = saved.currentTurn;
+    if (room.currentTurn?.isActive) room.currentTurn.isPaused = true;
+    room.lastTurnEnd = saved.lastTurnEnd;
+    room.turnsStarted = saved.turnsStarted;
+    for (const [id, n] of saved.lastTurnStarted) {
+      const player = room.getPlayer(id);
+      if (player) room.lastTurnStarted.set(player, n);
+    }
+    room.startingLetterWasRandom = saved.startingLetterWasRandom;
+    room.sessionTokens = new Map(saved.sessionTokens);
+    room.playerTokens = new Map(saved.sessionTokens.map(([token, id]) => [id, token]));
+    room.playerCorrectCounts = new Map(saved.playerCorrectCounts);
+    room.playerSkipCounts = new Map(saved.playerSkipCounts);
+    room.playerBestTurns = new Map(saved.playerBestTurns);
+    room.wordSkipCounts = new Map(saved.wordSkipCounts);
+    room.wordGuessedCounts = new Map(saved.wordGuessedCounts);
+    room.currentTurnCorrectCount = saved.currentTurnCorrectCount;
+    room.stats = saved.stats;
+    // Fresh from now, so it isn't cleaned up before its players are back
+    room.touch();
+    return room;
   }
 
   getPublicState(): GameState {

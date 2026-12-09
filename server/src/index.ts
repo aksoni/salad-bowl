@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
 import type { ClientEvents, ServerEvents } from '../../shared/types.js';
 import { registerHandlers, startRoomCleanup } from './socket/handlers.js';
+import { saveAllNow, sweepSavedRooms } from './game/persist.js';
 
 const app = express();
 const httpServer = createServer(app);
@@ -54,6 +55,16 @@ io.on('connection', (socket) => {
 });
 
 startRoomCleanup();
+sweepSavedRooms();
+
+// Stopping (a deploy, Azure restarting the app, or the dev server reloading): write every room's
+// latest changes first, so its game carries on when the server is back
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    saveAllNow();
+    process.exit(0);
+  });
+}
 
 const PORT = process.env.PORT || 3001;
 httpServer.listen(PORT, () => {
