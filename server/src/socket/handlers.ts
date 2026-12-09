@@ -25,8 +25,9 @@ const disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
 // During a game: playerId -> timeout (move their turn or host role on if they're not back)
 const awayTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-const DISCONNECT_GRACE_PERIOD = 2 * 60 * 1000; // 2 minutes
-const AWAY_WAIT = 30 * 1000; // 30 seconds
+// The tests shorten these two waits (see server/test/harness.mjs)
+const DISCONNECT_GRACE_PERIOD = Number(process.env.DISCONNECT_GRACE_MS) || 2 * 60 * 1000; // 2 minutes
+const AWAY_WAIT = Number(process.env.AWAY_WAIT_MS) || 30 * 1000; // 30 seconds
 const ROOM_CLEANUP_INTERVAL = 5 * 60 * 1000; // 5 minutes
 const ROOM_INACTIVE_THRESHOLD = 30 * 60 * 1000; // 30 minutes
 
