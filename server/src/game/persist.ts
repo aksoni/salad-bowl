@@ -97,9 +97,12 @@ export function loadRoomWithSession(sessionToken: string, inMemory: (code: strin
   return null;
 }
 
-// Clears out saved rooms nobody came back to (read() removes those past KEEP_FOR)
-export function sweepSavedRooms(): void {
-  for (const name of savedNames()) read(path.join(DIR, name));
+// Clears out saved rooms nobody came back to (read() removes those past KEEP_FOR). Rooms in memory
+// are left alone: their files are kept up to date, and go when the room does
+export function sweepSavedRooms(inMemory: (code: string) => boolean): void {
+  for (const name of savedNames()) {
+    if (!inMemory(name.slice(0, -'.json'.length))) read(path.join(DIR, name));
+  }
 }
 
 function savedNames(): string[] {

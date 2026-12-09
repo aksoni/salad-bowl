@@ -1,7 +1,7 @@
 import type { Server, Socket } from 'socket.io';
 import type { ClientEvents, ServerEvents } from '../../../shared/types.js';
 import { Room } from '../game/Room.js';
-import { forgetRoom, isSaved, loadRoom, loadRoomWithSession, saveSoon } from '../game/persist.js';
+import { forgetRoom, isSaved, loadRoom, loadRoomWithSession, saveSoon, sweepSavedRooms } from '../game/persist.js';
 
 type IO = Server<ClientEvents, ServerEvents>;
 type ClientSocket = Socket<ClientEvents, ServerEvents>;
@@ -526,6 +526,8 @@ function isHost(socketId: string, room: Room): boolean {
 }
 
 export function startRoomCleanup(): void {
+  const inMemory = (code: string) => rooms.has(code);
+  sweepSavedRooms(inMemory);
   setInterval(() => {
     const now = Date.now();
     for (const [code, room] of rooms) {
@@ -539,5 +541,6 @@ export function startRoomCleanup(): void {
         console.log(`Cleaned up inactive room: ${code}`);
       }
     }
+    sweepSavedRooms(inMemory);
   }, ROOM_CLEANUP_INTERVAL);
 }
