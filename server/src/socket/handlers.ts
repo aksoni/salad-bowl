@@ -459,6 +459,15 @@ function rejoinRoom(io: IO, socket: ClientSocket, room: Room, sessionToken: stri
     sendWordToClueGiver(io, room);
   }
 
+  // Anyone still away gets the usual wait again if theirs ran out while nobody was here (everyone's
+  // phone away for a break, say), so a turn or host role left with someone who doesn't come back
+  // moves on to someone who has
+  if (room.gameUnderWay) {
+    for (const p of room.players) {
+      if (!p.connected && !awayTimers.has(p.id)) startAwayTimer(io, room, p.id);
+    }
+  }
+
   broadcastState(io, room);
   return true;
 }

@@ -368,8 +368,11 @@ export class Room {
     this.setupTurnForTeam(teamIndex);
   }
 
-  private setupTurnForTeam(teamIndex: number): void {
-    const teamPlayers = this.getConnectedTeamPlayers(teamIndex);
+  // To the team's player who's waited longest, of those here (or of all of them, evenIfAway)
+  private setupTurnForTeam(teamIndex: number, { evenIfAway = false } = {}): void {
+    const teamPlayers = evenIfAway
+      ? this.players.filter((p) => p.teamIndex === teamIndex)
+      : this.getConnectedTeamPlayers(teamIndex);
     if (teamPlayers.length === 0) return;
 
     // See lastTurnStarted. reduce keeps the earlier player on a tie, so seat order breaks ties
@@ -395,6 +398,14 @@ export class Room {
     this.turnPassesAt = null;
     this.endTurn();
 
+    if (!this.hasConnectedPlayers()) {
+      // Nobody's here to take it (everyone's phone is away for a break, say). The next team is still
+      // up after a turn that was under way, so it goes to whoever's next in line there, away or
+      // not; a turn that hadn't started stays put. Either way, if they're still away once others
+      // are back, they get the usual wait before it moves on (see rejoinRoom in handlers.ts)
+      if (turnWasUnderWay) this.setupTurnForTeam((teamIndex + 1) % 2, { evenIfAway: true });
+      return;
+    }
     if (turnWasUnderWay || this.getConnectedTeamPlayers(teamIndex).length === 0) {
       this.setupNextTurn();
       return;
@@ -533,6 +544,9 @@ export class Room {
       this.currentTurn.isActive = false;
       this.currentTurn.isPaused = false;
     }
+    // Counted afresh next turn (startTurn does too), so a turn that passes before it starts
+    // isn't credited with the last one's
+    this.currentTurnCorrectCount = 0;
   }
 
   endRound(): void {
