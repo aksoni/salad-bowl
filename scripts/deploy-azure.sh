@@ -19,11 +19,14 @@ trap 'rm -rf "$STAGE"' EXIT
 echo "Building..."
 (cd "$ROOT/client" && npm run build)
 (cd "$ROOT/server" && rm -rf dist && npm run build)
+# Served at /version, so the wait below can tell this build from the one it replaces
+BUILD_ID="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo local)-$(date +%s)"
 
 echo "Packaging..."
 mkdir -p "$STAGE/app/client" "$STAGE/app/server"
 cp -R "$ROOT/client/dist" "$STAGE/app/client/dist"
 cp -R "$ROOT/server/dist" "$STAGE/app/server/dist"
+echo "$BUILD_ID" > "$STAGE/app/server/dist/build-id.txt"
 cp "$ROOT/server/package.json" "$ROOT/server/package-lock.json" "$STAGE/app/server/"
 # Only what the server needs to run (express, socket.io, nanoid: plain JavaScript, so packages
 # installed here run the same on Azure's Linux)
@@ -38,14 +41,17 @@ az webapp deploy --resource-group "$RG" --name "$APP" --src-path "$STAGE/app.zip
   --clean true --track-status false --only-show-errors
 
 HOST=$(az webapp show --resource-group "$RG" --name "$APP" --query defaultHostName -o tsv)
-echo "Waiting for https://$HOST to come back up..."
-for _ in $(seq 1 36); do
-  if curl -sf --max-time 10 "https://$HOST/socket.io/?EIO=4&transport=polling" >/dev/null; then
+# Azure starts the new server in a fresh container (about a minute) and keeps the old one
+# answering until it's ready, so wait for the new build, not just for an answer
+echo "Waiting for the new server at https://$HOST to take over (build $BUILD_ID)..."
+for _ in $(seq 1 60); do
+  if [ "$(curl -sf --max-time 10 "https://$HOST/version" || true)" = "$BUILD_ID" ] &&
+    curl -sf --max-time 10 "https://$HOST/socket.io/?EIO=4&transport=polling" >/dev/null; then
     echo "Done: https://$HOST"
     exit 0
   fi
   sleep 5
 done
-echo "Deployed, but https://$HOST hasn't answered after 3 minutes. Check the log stream:"
+echo "Deployed, but https://$HOST isn't running the new build after 5 minutes. Check the log stream:"
 echo "  az webapp log tail --resource-group $RG --name $APP"
 exit 1

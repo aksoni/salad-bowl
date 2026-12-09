@@ -1,5 +1,5 @@
 import express from 'express';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { createServer } from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -16,6 +16,15 @@ const httpServer = createServer(app);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = [path.resolve(here, '../../../../client/dist'), path.resolve(here, '../../client/dist')]
   .find((dir) => existsSync(path.join(dir, 'index.html')));
+
+// Which deploy this server is (scripts/deploy-azure.sh writes server/dist/build-id.txt), so the
+// script can tell when the new server has taken over: Azure keeps the old one answering meanwhile
+const buildIdFile = path.resolve(here, '../../build-id.txt');
+const buildId = existsSync(buildIdFile) ? readFileSync(buildIdFile, 'utf8').trim() : 'dev';
+app.get('/version', (_req, res) => {
+  res.set('Cache-Control', 'no-store').type('text/plain').send(buildId);
+});
+
 if (clientDist) {
   // File names under assets/ change whenever their contents do, so browsers can keep them
   app.use('/assets', express.static(path.join(clientDist, 'assets'), { immutable: true, maxAge: '1y' }));
