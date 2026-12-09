@@ -1,30 +1,58 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react';
 import { socket } from '../../lib/socket';
 import { getRoomCodeFromURL, clearRoomCodeFromURL } from '../../lib/router';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Bowl, VeggieIcon, type Ingredient } from '../ui/Bowl';
 
-const DECORATIONS: Array<{
-  kind: Ingredient;
-  position: string;
-  size: number;
-  rotate: number;
-  duration: number;
-  delay: number;
-}> = [
-  { kind: 'lettuce', position: 'top-4 left-3', size: 64, rotate: -20, duration: 4, delay: 0 },
-  { kind: 'carrot', position: 'top-14 right-3', size: 64, rotate: 35, duration: 3.5, delay: 0.5 },
-  { kind: 'tomato', position: 'bottom-10 left-5', size: 52, rotate: 0, duration: 3, delay: 1 },
-  { kind: 'cucumber', position: 'bottom-6 right-5', size: 60, rotate: -30, duration: 4.5, delay: 0.8 },
+// The last vegetables go into the bowl as the page opens. Each falls whole from above the
+// screen onto its place in the salad (the bowl's top three pieces) and turns into the chopped
+// piece. left/top are in the bowl's own pixels (its 192 x 144 box): x * 0.96 and 4.8 + y * 0.96
+// for the slot at (x, y), and rotate is the piece's angle there
+const FULL_BOWL = 16;
+const BOWL_SCALE = 1.15;
+const DROPS: Array<{ kind: Ingredient; left: number; top: number; rotate: number; at: number }> = [
+  { kind: 'cucumber', left: 134, top: 39, rotate: 45, at: 0.7 },
+  { kind: 'lettuce', left: 85, top: 33, rotate: 47, at: 1.1 },
+  { kind: 'tomato', left: 108, top: 32, rotate: 25, at: 1.5 },
 ];
+// Falling under gravity, already moving when it comes into view: the last part of a fall from
+// rest, where it enters at half the speed it lands at. That stretch of y = t^2 as a cubic
+// bezier is (1/3, 2k/3, 2/3, 1/3 + 2k/3) with k = a / (1 + a) for entry speed a = 1/2
+const GRAVITY = [1 / 3, 2 / 9, 2 / 3, 5 / 9] as const;
+// Steady spin while falling
+const SPIN = 120;
+// Longer falls take longer, as they would: about half a second from the top of a phone screen
+const fallTime = (distance: number) => Math.min(0.8, Math.max(0.42, 0.036 * Math.sqrt(distance)));
 
 export function Home() {
   const urlCode = getRoomCodeFromURL();
   const [view, setView] = useState<'home' | 'create' | 'join'>(urlCode ? 'join' : 'home');
   const [playerName, setPlayerName] = useState('');
   const [roomCode, setRoomCode] = useState(urlCode ?? '');
+
+  // How many vegetables have reached the bowl. With reduced motion, the bowl starts full
+  const reduceMotion = useReducedMotion();
+  const [dropped, setDropped] = useState(0);
+  const landed = reduceMotion ? DROPS.length : dropped;
+  const [bowlScope, animateBowl] = useAnimate<HTMLDivElement>();
+  // How far above the bowl the top of the screen is, in the bowl's pixels, so the vegetables
+  // start out of sight. Measured before the first paint
+  const bowlArea = useRef<HTMLDivElement>(null);
+  const [sky, setSky] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (bowlArea.current) setSky(bowlArea.current.getBoundingClientRect().top / BOWL_SCALE);
+  }, []);
+  // A vegetable reached its place: it becomes the salad's next piece, and the bowl bounces.
+  // Once each: its exit (turning into the piece) reports finishing too
+  const landedSoFar = useRef(0);
+  const land = (i: number) => {
+    if (i < landedSoFar.current) return;
+    landedSoFar.current = i + 1;
+    setDropped(i + 1);
+    if (bowlScope.current) animateBowl(bowlScope.current, { y: [0, 4, 0] }, { duration: 0.3, ease: 'easeOut' });
+  };
 
   const handleCreate = () => {
     if (!playerName.trim()) return;
@@ -41,19 +69,6 @@ export function Home() {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 gap-6 relative overflow-hidden">
-      {/* Vegetables floating round the table, drawn like the ones in the bowl */}
-      {DECORATIONS.map((veg) => (
-        <motion.div
-          key={veg.kind}
-          className={`absolute ${veg.position} select-none pointer-events-none drop-shadow-[0_4px_3px_rgba(0,0,0,0.3)]`}
-          initial={{ rotate: veg.rotate }}
-          animate={{ y: [0, -8, 0], rotate: [veg.rotate, veg.rotate + 6, veg.rotate] }}
-          transition={{ duration: veg.duration, delay: veg.delay, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <VeggieIcon kind={veg.kind} size={veg.size} />
-        </motion.div>
-      ))}
-
       {/* Logo & Bowl */}
       <motion.div
         initial={{ y: -20, opacity: 0 }}
@@ -61,15 +76,47 @@ export function Home() {
         transition={{ duration: 0.6 }}
         className="flex flex-col items-center gap-2"
       >
-        <motion.div
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          {/* The finished salad: what the words turn into by the last round */}
-          <div className="scale-[1.15] mb-3">
-            <Bowl wordCount={16} totalWords={16} stage="tossed" showCount={false} />
+        {/* The finished salad: what the words turn into by the last round */}
+        <div ref={bowlArea} className="relative scale-[1.15] mb-3">
+          <div ref={bowlScope}>
+            <Bowl
+              wordCount={FULL_BOWL - DROPS.length + landed}
+              totalWords={FULL_BOWL}
+              stage="tossed"
+              showCount={false}
+              dressing={landed === DROPS.length}
+              popIn
+            />
           </div>
-        </motion.div>
+          <AnimatePresence>
+            {sky !== null &&
+              DROPS.map((drop, i) => {
+                if (i < landed) return null;
+                // Out of sight however it's turned, even after the logo above slides in
+                const height = sky + drop.top + 90;
+                const fall = fallTime(height);
+                return (
+                  <motion.div
+                    key={drop.kind}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none will-change-transform drop-shadow-[0_3px_2px_rgba(0,0,0,0.3)]"
+                    style={{ left: drop.left, top: drop.top }}
+                    initial={{ y: -height, rotate: drop.rotate - SPIN, opacity: 0 }}
+                    animate={{ y: 0, rotate: drop.rotate, opacity: 1 }}
+                    exit={{ scale: 0.5, opacity: 0, transition: { duration: 0.12 } }}
+                    transition={{
+                      y: { delay: drop.at, duration: fall, ease: GRAVITY },
+                      rotate: { delay: drop.at, duration: fall, ease: 'linear' },
+                      // Hidden while it waits its turn
+                      opacity: { delay: drop.at, duration: 0 },
+                    }}
+                    onAnimationComplete={() => land(i)}
+                  >
+                    <VeggieIcon kind={drop.kind} size={42} />
+                  </motion.div>
+                );
+              })}
+          </AnimatePresence>
+        </div>
         <h1 className="font-display text-6xl font-bold tracking-tight leading-none text-center [text-shadow:0_4px_0_rgba(0,0,0,0.25)]">
           <span className="text-avocado-light">Salad</span>{' '}
           <span className="text-gold">Bowl</span>

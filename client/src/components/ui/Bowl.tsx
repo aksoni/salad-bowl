@@ -13,6 +13,10 @@ interface BowlProps {
   // Leave out to show the bowl already filled.
   dropInAfter?: number;
   showCount?: boolean;
+  // Whether the dressing is on (tossed only); it pours when this turns on
+  dressing?: boolean;
+  // New pieces pop up where they sit instead of dropping in (they arrive some other way)
+  popIn?: boolean;
 }
 
 export type Ingredient = 'lettuce' | 'tomato' | 'cucumber' | 'carrot' | 'onion';
@@ -32,10 +36,10 @@ const SLOTS: Array<{ x: number; y: number; r: number; kind: Ingredient }> = [
   { x: 130, y: 46, r: -25, kind: 'tomato' },
   { x: 152, y: 44, r: 15, kind: 'carrot' },
   // third layer, heaping above the rim
-  { x: 66, y: 37, r: -8, kind: 'cucumber' },
+  { x: 66, y: 37, r: -8, kind: 'onion' },
   { x: 92, y: 38, r: 18, kind: 'tomato' },
   { x: 118, y: 37, r: -18, kind: 'lettuce' },
-  { x: 140, y: 36, r: 10, kind: 'onion' },
+  { x: 140, y: 36, r: 10, kind: 'cucumber' },
   // top
   { x: 88, y: 29, r: 12, kind: 'lettuce' },
   { x: 113, y: 28, r: -10, kind: 'tomato' },
@@ -48,6 +52,8 @@ export function Bowl({
   fromSlips = false,
   dropInAfter,
   showCount = true,
+  dressing = true,
+  popIn = false,
 }: BowlProps) {
   const prevCount = useRef(wordCount);
   const [scope, animate] = useAnimate<HTMLDivElement>();
@@ -129,10 +135,14 @@ export function Bowl({
               {pieces.map((slot, i) => (
                 <g key={`${i}-${stage}`} transform={`translate(${slot.x} ${slot.y})`}>
                   <motion.g
-                    initial={{ y: -45, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
+                    initial={popIn ? { scale: 0.4, opacity: 0 } : { y: -45, opacity: 0 }}
+                    animate={{ y: 0, scale: 1, opacity: 1 }}
                     exit={{ y: -25, opacity: 0, transition: { duration: 0.3 } }}
-                    transition={{ type: 'spring', stiffness: 260, damping: 18, delay: dropInAfter !== undefined ? dropInAfter + i * 0.07 : 0 }}
+                    transition={
+                      popIn
+                        ? { type: 'spring', stiffness: 500, damping: 14, opacity: { duration: 0.08 } }
+                        : { type: 'spring', stiffness: 260, damping: 18, delay: dropInAfter !== undefined ? dropInAfter + i * 0.07 : 0 }
+                    }
                   >
                     <g transform={`rotate(${slot.r + (stage === 'tossed' ? 35 : 0)})`}>
                       {fromSlips ? (
@@ -161,7 +171,7 @@ export function Bowl({
                 </g>
               ))}
             </AnimatePresence>
-            {stage === 'tossed' && <Dressing pieces={pieces} />}
+            {stage === 'tossed' && dressing && <Dressing pieces={pieces} />}
           </g>
         )}
 
