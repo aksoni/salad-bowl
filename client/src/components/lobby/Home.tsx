@@ -7,15 +7,16 @@ import { Input } from '../ui/Input';
 import { Bowl, VeggieIcon, type Ingredient } from '../ui/Bowl';
 
 // The last vegetables go into the bowl as the page opens. Each falls whole from above the
-// screen onto its place in the salad (the bowl's top three pieces) and turns into the chopped
+// screen onto its place in the salad (the bowl's top four pieces) and turns into the chopped
 // piece. left/top are in the bowl's own pixels (its 192 x 144 box): x * 0.96 and 4.8 + y * 0.96
 // for the slot at (x, y), and rotate is the piece's angle there
 const FULL_BOWL = 16;
 const BOWL_SCALE = 1.15;
 const DROPS: Array<{ kind: Ingredient; left: number; top: number; rotate: number; at: number }> = [
-  { kind: 'cucumber', left: 134, top: 39, rotate: 45, at: 0.7 },
-  { kind: 'lettuce', left: 85, top: 33, rotate: 47, at: 1.1 },
-  { kind: 'tomato', left: 108, top: 32, rotate: 25, at: 1.5 },
+  { kind: 'carrot', left: 113, top: 40, rotate: 17, at: 0.7 },
+  { kind: 'cucumber', left: 134, top: 39, rotate: 45, at: 1.05 },
+  { kind: 'lettuce', left: 85, top: 33, rotate: 47, at: 1.4 },
+  { kind: 'tomato', left: 108, top: 32, rotate: 25, at: 1.75 },
 ];
 // Falling under gravity, already moving when it comes into view: the last part of a fall from
 // rest, where it enters at half the speed it lands at. That stretch of y = t^2 as a cubic
@@ -84,8 +85,9 @@ export function Home() {
               totalWords={FULL_BOWL}
               stage="tossed"
               showCount={false}
-              dressing={landed === DROPS.length}
+              dressing={false}
               popIn
+              spinach
             />
           </div>
           <AnimatePresence>

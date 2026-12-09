@@ -17,6 +17,8 @@ interface BowlProps {
   dressing?: boolean;
   // New pieces pop up where they sit instead of dropping in (they arrive some other way)
   popIn?: boolean;
+  // A bed of spinach lining the bowl, under the salad (tossed only)
+  spinach?: boolean;
 }
 
 export type Ingredient = 'lettuce' | 'tomato' | 'cucumber' | 'carrot' | 'onion';
@@ -38,7 +40,7 @@ const SLOTS: Array<{ x: number; y: number; r: number; kind: Ingredient }> = [
   // third layer, heaping above the rim
   { x: 66, y: 37, r: -8, kind: 'onion' },
   { x: 92, y: 38, r: 18, kind: 'tomato' },
-  { x: 118, y: 37, r: -18, kind: 'lettuce' },
+  { x: 118, y: 37, r: -18, kind: 'carrot' },
   { x: 140, y: 36, r: 10, kind: 'cucumber' },
   // top
   { x: 88, y: 29, r: 12, kind: 'lettuce' },
@@ -54,6 +56,7 @@ export function Bowl({
   showCount = true,
   dressing = true,
   popIn = false,
+  spinach = false,
 }: BowlProps) {
   const prevCount = useRef(wordCount);
   const [scope, animate] = useAnimate<HTMLDivElement>();
@@ -130,7 +133,10 @@ export function Bowl({
           </AnimatePresence>
         ) : (
           /* Vegetables: the front rim hides whatever sits below the bowl's opening */
+          <>
+          {spinach && stage === 'tossed' && <SpinachLeaves leaves={SPINACH_DRAPE} flatten={0.8} />}
           <g clipPath={`url(#${clipId})`}>
+            {spinach && stage === 'tossed' && <SpinachLeaves leaves={SPINACH_LINING} flatten={0.6} />}
             <AnimatePresence initial={dropInAfter !== undefined}>
               {pieces.map((slot, i) => (
                 <g key={`${i}-${stage}`} transform={`translate(${slot.x} ${slot.y})`}>
@@ -173,6 +179,7 @@ export function Bowl({
             </AnimatePresence>
             {stage === 'tossed' && dressing && <Dressing pieces={pieces} />}
           </g>
+          </>
         )}
 
         {/* Words left, on the front of the bowl. Pops when it changes */}
@@ -245,6 +252,59 @@ function Dressing({ pieces }: { pieces: typeof SLOTS }) {
         animate={{ pathLength: 1 }}
         transition={{ duration: 1, delay: 0.9, ease: 'easeInOut' }}
       />
+    </g>
+  );
+}
+
+// Spinach lining the bowl, under the salad: a ring round the walls pointing outwards, their tips
+// peeking over the back and sides; a few across the middle; and more in front of the salad,
+// pointing towards the front rim. Flattened for the bowl's perspective. Each is drawn pointing up from its stem end at (x, y), turned r
+// degrees and scaled by s
+type SpinachLeaf = { x: number; y: number; r: number; s: number; c: string };
+const SPINACH_LINING: SpinachLeaf[] = [
+  { x: 38, y: 54, r: -90, s: 1.45, c: '#2f6b2e' },
+  { x: 41, y: 52, r: -73, s: 1.35, c: '#3b7a35' },
+  { x: 49, y: 51, r: -56, s: 1.5, c: '#2a5f2a' },
+  { x: 61, y: 49, r: -39, s: 1.4, c: '#356f33' },
+  { x: 77, y: 48, r: -22, s: 1.45, c: '#2f6b2e' },
+  { x: 95, y: 48, r: -5, s: 1.35, c: '#3b7a35' },
+  { x: 113, y: 48, r: 12, s: 1.5, c: '#2a5f2a' },
+  { x: 130, y: 49, r: 29, s: 1.4, c: '#356f33' },
+  { x: 145, y: 50, r: 46, s: 1.45, c: '#2f6b2e' },
+  { x: 155, y: 51, r: 63, s: 1.35, c: '#3b7a35' },
+  { x: 161, y: 53, r: 80, s: 1.5, c: '#2a5f2a' },
+  { x: 162, y: 54, r: 90, s: 1.4, c: '#356f33' },
+  { x: 68, y: 55, r: -70, s: 1.3, c: '#3b7a35' },
+  { x: 80, y: 53, r: -35, s: 1.2, c: '#2a5f2a' },
+  { x: 100, y: 52, r: 0, s: 1.3, c: '#356f33' },
+  { x: 120, y: 53, r: 35, s: 1.2, c: '#2f6b2e' },
+  { x: 132, y: 55, r: 70, s: 1.3, c: '#3b7a35' },
+  { x: 139, y: 58, r: 110, s: 1.3, c: '#2a5f2a' },
+  { x: 127, y: 60, r: 140, s: 1.2, c: '#356f33' },
+  { x: 107, y: 61, r: 170, s: 1.35, c: '#2f6b2e' },
+  { x: 86, y: 61, r: 200, s: 1.3, c: '#3b7a35' },
+  { x: 68, y: 60, r: 230, s: 1.2, c: '#2a5f2a' },
+  { x: 59, y: 58, r: 255, s: 1.35, c: '#356f33' },
+];
+// And one hanging over each side of the front lip, drawn over the bowl rather than inside it
+const SPINACH_DRAPE: SpinachLeaf[] = [
+  { x: 36, y: 58, r: -122, s: 1.2, c: '#2f6b2e' },
+  { x: 165, y: 58, r: 124, s: 1.15, c: '#3b7a35' },
+];
+
+function SpinachLeaves({ leaves, flatten }: { leaves: SpinachLeaf[]; flatten: number }) {
+  return (
+    <g>
+      {leaves.map((leaf, i) => (
+        <g
+          key={i}
+          transform={`translate(${leaf.x} ${leaf.y}) scale(1 ${flatten}) rotate(${leaf.r}) scale(${leaf.s})`}
+        >
+          <path d="M0 0 C-8 -3 -9 -14 -1 -21 C1 -22 2 -22 3 -20 C9 -13 7 -3 0 0 Z" fill={leaf.c} />
+          <path d="M0 0 C0 -7 1 -14 1 -19" stroke="#5d9a46" strokeWidth="0.9" strokeLinecap="round" fill="none" />
+          <path d="M0.4 -6 L-3 -9 M0.7 -10 L4 -13 M0.8 -13 L-2.5 -16" stroke="#5d9a46" strokeWidth="0.6" strokeLinecap="round" />
+        </g>
+      ))}
     </g>
   );
 }
