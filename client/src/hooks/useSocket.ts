@@ -55,6 +55,21 @@ export function useSocket() {
       });
     });
 
+    // Phones drop the connection while another app is in front. When the page is back, reconnect
+    // at once rather than waiting on the retry timer; and if the connection still looks alive,
+    // check that it is, since it can die without the page noticing
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!socket.connected) {
+        socket.disconnect().connect();
+        return;
+      }
+      socket.timeout(4000).emit('connection:check', (err) => {
+        if (err) socket.disconnect().connect();
+      });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
     socket.on('game:error', ({ message }) => {
       // If rejoin failed, silently clear stale session — don't show error
       if (message === 'Session expired. Please rejoin.') {
@@ -77,6 +92,7 @@ export function useSocket() {
       socket.off('turn:word');
       socket.off('turn:tick');
       socket.off('game:error');
+      document.removeEventListener('visibilitychange', onVisible);
       socket.disconnect();
     };
   }, [setGameState, setCurrentWord, setError, setMyId, setSessionToken]);

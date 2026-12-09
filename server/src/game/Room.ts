@@ -39,7 +39,14 @@ export class Room {
   // Words skipped this turn: out of the bowl until the turn ends, then back in for the next player
   private setAside: Word[] = [];
   lastTurnEnd: TurnEndReason | null = null;
-  clueGiverRotation: [number, number] = [0, 0];
+  // Set while the clue giver is away; see GameState
+  turnPassesAt: number | null = null;
+  // Turn order within each team: the next clue giver is whoever on the team, of those here, has
+  // waited longest since they last started a turn (not yet counts as longest), ties in seat order.
+  // So a player who's away when their turn comes keeps their place and goes next once they're
+  // back, and nobody else's place shifts. Keyed by the player, which survives reconnects
+  private turnsStarted = 0;
+  private lastTurnStarted = new Map<Player, number>();
   // True when the host left the letter on "Random" and this game's letter was picked for them
   private startingLetterWasRandom = false;
 
@@ -98,6 +105,8 @@ export class Room {
 
   // Fully remove a disconnected player (cleanup)
   removePlayer(id: string): void {
+    const leaving = this.getPlayer(id);
+    if (leaving) this.lastTurnStarted.delete(leaving);
     const token = this.playerTokens.get(id);
     if (token) {
       this.sessionTokens.delete(token);
@@ -154,6 +163,22 @@ export class Room {
 
   hasConnectedPlayers(): boolean {
     return this.players.some((p) => p.connected);
+  }
+
+  // From the first turn until Play Again. Players who step away keep their place all this time
+  get gameUnderWay(): boolean {
+    return this.phase === 'playing' || this.phase === 'round-summary' || this.phase === 'game-over';
+  }
+
+  // The host has been away a while during a game: a player who's here takes over, so the game
+  // isn't stuck on host-only buttons (Start Next Round, Play Again). Returns whether it moved
+  handHostOver(fromId: string): boolean {
+    const from = this.getPlayer(fromId);
+    const to = this.players.find((p) => p.connected);
+    if (!from?.isHost || from.connected || !to) return false;
+    from.isHost = false;
+    to.isHost = true;
+    return true;
   }
 
   // If the starting letter is on "Random" (null), pick one for this game
@@ -249,7 +274,8 @@ export class Room {
     this.currentRound = 0;
     this.scores = [0, 0];
     this.roundScores = [];
-    this.clueGiverRotation = [0, 0];
+    this.lastTurnStarted.clear();
+    this.turnsStarted = 0;
     this.fillBowl();
     this.setupNextTurn();
   }
@@ -287,9 +313,9 @@ export class Room {
     const teamPlayers = this.getConnectedTeamPlayers(teamIndex);
     if (teamPlayers.length === 0) return;
 
-    const rotationIndex = this.clueGiverRotation[teamIndex] % teamPlayers.length;
-    const clueGiver = teamPlayers[rotationIndex];
-    this.clueGiverRotation[teamIndex]++;
+    // See lastTurnStarted. reduce keeps the earlier player on a tie, so seat order breaks ties
+    const waited = (p: Player) => this.lastTurnStarted.get(p) ?? -1;
+    const clueGiver = teamPlayers.reduce((next, p) => (waited(p) < waited(next) ? p : next));
 
     this.currentTurn = {
       teamIndex,
@@ -301,21 +327,20 @@ export class Room {
     this.currentWord = null;
   }
 
-  // The clue giver left the game for good (their grace period ran out). If their turn was under
-  // way, it ends as if time ran out. If it hadn't started, their team keeps the turn and it goes
-  // to the team's next player, so the team doesn't lose a turn
-  replaceLeavingClueGiver(): void {
+  // The clue giver has been away too long. If their turn was under way (it paused when they
+  // left), it ends as if time ran out. If it hadn't started, their team keeps the turn and it goes
+  // to the team's next player who's here, so the team doesn't lose a turn
+  passTurnFromAwayClueGiver(): void {
     if (!this.currentTurn) return;
     const { teamIndex, isPaused: turnWasUnderWay } = this.currentTurn;
+    this.turnPassesAt = null;
     this.endTurn();
 
     if (turnWasUnderWay || this.getConnectedTeamPlayers(teamIndex).length === 0) {
       this.setupNextTurn();
       return;
     }
-    // The leaving player has already been removed, so whoever was after them in the rotation
-    // has moved into their place: step the rotation back one to land on that player
-    this.clueGiverRotation[teamIndex]--;
+    // The away player never started, so they keep their place at the front for when they're back
     this.setupTurnForTeam(teamIndex);
   }
 
@@ -325,6 +350,9 @@ export class Room {
     this.currentTurn.isActive = true;
     this.currentTurn.isPaused = false;
     this.currentTurnCorrectCount = 0;
+    // Their place in the team's turn order goes to the back (see lastTurnStarted)
+    const giver = this.getPlayer(this.currentTurn.clueGiverId);
+    if (giver) this.lastTurnStarted.set(giver, ++this.turnsStarted);
     this.drawNextWord();
   }
 
@@ -464,7 +492,7 @@ export class Room {
 
     this.phase = 'playing';
     this.fillBowl();
-    // Keep clueGiverRotation as-is so each team's turn order carries on into the new round
+    // Each team's turn order (lastTurnStarted) carries on into the new round
     if (!this.carryTurnIntoNewRound()) this.setupNextTurn();
     return true;
   }
@@ -545,12 +573,14 @@ export class Room {
     this.bowl = [];
     this.setAside = [];
     this.lastTurnEnd = null;
+    this.turnPassesAt = null;
     this.currentRound = 0;
     this.scores = [0, 0];
     this.roundScores = [];
     this.currentTurn = null;
     this.currentWord = null;
-    this.clueGiverRotation = [0, 0];
+    this.lastTurnStarted.clear();
+    this.turnsStarted = 0;
     // Put the letter back on "Random" so the next game gets a fresh one
     if (this.startingLetterWasRandom) {
       this.settings.startingLetter = null;
@@ -586,6 +616,11 @@ export class Room {
       roundScores: this.roundScores,
       stats: this.stats,
       lastTurnEnd: this.lastTurnEnd,
+      // Only while the current clue giver really is away
+      turnPassesAt:
+        this.currentTurn && this.getPlayer(this.currentTurn.clueGiverId)?.connected === false
+          ? this.turnPassesAt
+          : null,
     };
   }
 }

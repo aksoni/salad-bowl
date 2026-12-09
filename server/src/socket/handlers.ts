@@ -8,10 +8,13 @@ type ClientSocket = Socket<ClientEvents, ServerEvents>;
 const rooms = new Map<string, Room>();
 const playerRooms = new Map<string, string>(); // socketId -> roomCode
 
-// Disconnect timers: playerId -> timeout (remove after 2 min if no reconnect)
+// Disconnect timers: playerId -> timeout (remove after 2 min if no reconnect, before the game)
 const disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
+// During a game: playerId -> timeout (move their turn or host role on if they're not back)
+const awayTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const DISCONNECT_GRACE_PERIOD = 2 * 60 * 1000; // 2 minutes
+const AWAY_WAIT = 30 * 1000; // 30 seconds
 const ROOM_CLEANUP_INTERVAL = 5 * 60 * 1000; // 5 minutes
 const ROOM_INACTIVE_THRESHOLD = 30 * 60 * 1000; // 30 minutes
 
@@ -109,13 +112,10 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
       const player = room.reconnectPlayer(sessionToken, socket.id);
       if (player) {
         if (oldId) {
-          const timer = disconnectTimers.get(oldId);
-          if (timer) {
-            clearTimeout(timer);
-            disconnectTimers.delete(oldId);
-          }
+          clearPlayerTimers(oldId);
           playerRooms.delete(oldId);
         }
+        if (room.currentTurn?.clueGiverId === socket.id) room.turnPassesAt = null;
 
         playerRooms.set(socket.id, code);
         socket.join(code);
@@ -327,7 +327,17 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     if (!room || !isHost(socket.id, room)) return;
 
     room.resetForNewGame();
+    // Back in the lobby, anyone still away gets the usual grace period again
+    for (const player of room.players) {
+      if (!player.connected && !disconnectTimers.has(player.id)) {
+        startRemovalTimer(io, room.code, player.id);
+      }
+    }
     broadcastState(io, room);
+  });
+
+  socket.on('connection:check', (ack) => {
+    if (typeof ack === 'function') ack();
   });
 
   socket.on('score:adjust', ({ teamIndex, delta }) => {
@@ -405,8 +415,8 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
     const player = room.getPlayer(socket.id);
     if (!player) return;
 
-    // In every phase, lobby included: mark as disconnected and start the grace period,
-    // so a refresh or a phone locking doesn't drop the player (or the host) from the room
+    // Mark as away rather than removing, so a refresh, a phone locking or a switch to another
+    // app doesn't drop the player (or the host) from the room
     room.disconnectPlayer(socket.id);
 
     // If this player was the active clue giver, pause the turn
@@ -417,36 +427,69 @@ export function registerHandlers(io: IO, socket: ClientSocket): void {
       room.pauseTurn();
     }
 
+    // Before the game they're removed if they're not back within the grace period. During it
+    // they keep their place, but a turn or host role waiting on them moves on after AWAY_WAIT
+    startRemovalTimer(io, roomCode, socket.id);
+    if (room.gameUnderWay) startAwayTimer(io, room, socket.id);
+
     broadcastState(io, room);
-
-    // Start grace period timer — remove player if they don't reconnect
-    const timer = setTimeout(() => {
-      disconnectTimers.delete(socket.id);
-
-      const currentRoom = rooms.get(roomCode);
-      if (!currentRoom) return;
-
-      currentRoom.removePlayer(socket.id);
-      playerRooms.delete(socket.id);
-
-      if (!currentRoom.hasConnectedPlayers()) {
-        if (currentRoom.turnTimer) clearInterval(currentRoom.turnTimer);
-        rooms.delete(roomCode);
-      } else {
-        // If the removed player was the clue giver, whether mid-turn (paused) or still waiting
-        // to start, move the game on; otherwise nobody else can start a turn and it's stuck
-        if (
-          currentRoom.phase === 'playing' &&
-          currentRoom.currentTurn?.clueGiverId === socket.id
-        ) {
-          currentRoom.replaceLeavingClueGiver();
-        }
-        broadcastState(io, currentRoom);
-      }
-    }, DISCONNECT_GRACE_PERIOD);
-
-    disconnectTimers.set(socket.id, timer);
   });
+}
+
+function startRemovalTimer(io: IO, roomCode: string, playerId: string): void {
+  const timer = setTimeout(() => {
+    disconnectTimers.delete(playerId);
+
+    const room = rooms.get(roomCode);
+    // Once the game is under way, away players keep their place until Play Again, which starts
+    // this timer again for anyone still away
+    if (!room || room.gameUnderWay) return;
+
+    room.removePlayer(playerId);
+    playerRooms.delete(playerId);
+
+    if (!room.hasConnectedPlayers()) {
+      if (room.turnTimer) clearInterval(room.turnTimer);
+      rooms.delete(roomCode);
+    } else {
+      broadcastState(io, room);
+    }
+  }, DISCONNECT_GRACE_PERIOD);
+
+  disconnectTimers.set(playerId, timer);
+}
+
+function startAwayTimer(io: IO, room: Room, playerId: string): void {
+  if (room.phase === 'playing' && room.currentTurn?.clueGiverId === playerId) {
+    room.turnPassesAt = Date.now() + AWAY_WAIT;
+  }
+
+  const timer = setTimeout(() => {
+    awayTimers.delete(playerId);
+    // A player who came back has a new id (and this timer was cancelled), so still finding them
+    // under this id means they're still away
+    const player = room.getPlayer(playerId);
+    if (rooms.get(room.code) !== room || !player || player.connected || !room.gameUnderWay) return;
+
+    let changed = room.handHostOver(playerId);
+    if (room.phase === 'playing' && room.currentTurn?.clueGiverId === playerId) {
+      room.passTurnFromAwayClueGiver();
+      changed = true;
+    }
+    if (changed) broadcastState(io, room);
+  }, AWAY_WAIT);
+
+  awayTimers.set(playerId, timer);
+}
+
+function clearPlayerTimers(playerId: string): void {
+  for (const timers of [disconnectTimers, awayTimers]) {
+    const timer = timers.get(playerId);
+    if (timer) {
+      clearTimeout(timer);
+      timers.delete(playerId);
+    }
+  }
 }
 
 function getRoomForPlayer(socketId: string): Room | undefined {

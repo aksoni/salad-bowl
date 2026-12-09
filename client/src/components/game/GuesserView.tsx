@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { useGameStore } from '../../store/gameStore';
 import { Timer } from '../ui/Timer';
@@ -16,14 +17,27 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
 
   const { isActive, isPaused, timeRemaining, clueGiverId } = gameState.currentTurn;
   const clueGiver = gameState.players.find((p) => p.id === clueGiverId);
+  // The clue giver has stepped away (switched apps, phone locked...). The server moves the turn
+  // on at turnPassesAt if they're not back
+  const passesAt = gameState.turnPassesAt;
+  const teammateHere = gameState.players.some(
+    (p) => p.teamIndex === clueGiver?.teamIndex && p.id !== clueGiverId && p.connected
+  );
 
   if (isPaused) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full">
         <Card variant="elevated" className="text-center w-full">
-          <p className="text-lg font-bold text-carrot">Game Paused</p>
+          <p className="text-lg font-bold text-carrot">Turn Paused</p>
           <p className="text-sm text-soil-light mt-1">
-            A player disconnected. Waiting for them to rejoin...
+            {clueGiver?.name ?? 'The clue giver'} is away.{' '}
+            {passesAt ? (
+              <>
+                If they're not back in <SecondsUntil at={passesAt} /> seconds, their turn ends.
+              </>
+            ) : (
+              'Waiting for them to come back...'
+            )}
           </p>
         </Card>
       </div>
@@ -41,6 +55,19 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
           <p className="text-sm text-soil-light mt-1">
             {isMyTeam ? 'Get ready to guess!' : 'Sit back and watch...'}
           </p>
+          {clueGiver && !clueGiver.connected && (
+            <p className="text-sm font-bold text-carrot mt-2">
+              {clueGiver.name} is away.{' '}
+              {passesAt ? (
+                <>
+                  If they're not back in <SecondsUntil at={passesAt} /> seconds,{' '}
+                  {teammateHere ? 'a teammate goes instead' : 'the other team goes'}.
+                </>
+              ) : (
+                'Waiting for them to come back...'
+              )}
+            </p>
+          )}
           {/* A turn that hasn't started with less than the full time carried over from last round */}
           {timeRemaining < gameState.settings.turnDuration && (
             <p className="text-sm font-bold text-leaf-dark mt-1">
@@ -123,4 +150,14 @@ export function GuesserView({ isMyTeam }: GuesserViewProps) {
       </div>
     </div>
   );
+}
+
+// Whole seconds until a moment (ms since 1970), counting down
+function SecondsUntil({ at }: { at: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, []);
+  return <>{Math.max(0, Math.ceil((at - now) / 1000))}</>;
 }

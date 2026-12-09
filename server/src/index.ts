@@ -8,6 +8,10 @@ const app = express();
 const httpServer = createServer(app);
 
 const io = new Server<ClientEvents, ServerEvents>(httpServer, {
+  // Check connections every 10 seconds (rather than 25), so a phone that went quiet without
+  // closing its connection is marked away within about 20 seconds rather than 45
+  pingInterval: 10000,
+  pingTimeout: 10000,
   cors: {
     origin: 'http://localhost:5173',
     methods: ['GET', 'POST'],

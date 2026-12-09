@@ -125,6 +125,7 @@ export function HelpModal() {
               <li>Skipping costs <strong>-1 point</strong>, and you can't come back to that word: it goes back in the bowl for the next player</li>
               <li>When the bowl is empty, the round ends and words go back in</li>
               <li>Whoever empties the bowl starts the next round with the time they had left</li>
+              <li>Switching apps is fine: you keep your place. If it's your turn and you're gone for 30 seconds, the turn moves on</li>
               <li>Team with the most total points after all rounds wins!</li>
             </ul>
           </section>

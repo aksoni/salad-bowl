@@ -79,6 +79,8 @@ export interface GameState {
   roundScores: Array<[number, number]>;
   stats: GameStats | null;
   lastTurnEnd: TurnEndReason | null;
+  // The clue giver is away: when (ms since 1970) their turn moves on if they're not back
+  turnPassesAt: number | null;
 }
 
 // Client -> Server events
@@ -102,6 +104,8 @@ export interface ClientEvents {
   'score:adjust': (data: { teamIndex: number; delta: number }) => void;
   'teams:rename': (data: { teamIndex: number; name: string }) => void;
   'reaction:send': (data: { emoji: string }) => void;
+  // Answers at once; lets a phone coming back to the page check its connection is really alive
+  'connection:check': (ack: () => void) => void;
   'dev:quickstart': (data: { playerName: string; phase?: 'words' | 'play' }) => void;
 }
 
