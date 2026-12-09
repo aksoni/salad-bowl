@@ -41,6 +41,8 @@ body {
     linear-gradient(180deg, #7a5230 0%, #6b4226 30%, #5e3a22 70%, #6b4226 100%);
   color: var(--color-soil);
   min-height: 100dvh;
+  /* Changed during a turn to colour Safari's bars (App.tsx BAR_COLOR) */
+  transition: background-color 0.6s;
 }
 
 #root {

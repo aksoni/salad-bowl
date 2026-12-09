@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+<defs><g id="l"><path d="M0,44 C-26,40 -40,8 -30,-18 C-22,-40 -8,-52 0,-56 C8,-52 22,-40 30,-18 C40,8 26,40 0,44 Z" fill="rgba(0,0,0,0.05)"/><path d="M0,58 L0,-48 M0,30 Q-12,24 -22,12 M0,30 Q12,24 22,12 M0,12 Q-12,4 -24,-8 M0,12 Q12,4 24,-8 M0,-8 Q-10,-16 -18,-28 M0,-8 Q10,-16 18,-28 M0,-26 Q-6,-32 -10,-40 M0,-26 Q6,-32 10,-40" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="2.2" stroke-linecap="round"/></g></defs>
+<use href="#l" transform="translate(58 64) rotate(-28) scale(0.95)"/>
+<use href="#l" transform="translate(58 364) rotate(-28) scale(0.95)"/>
+<use href="#l" transform="translate(358 64) rotate(-28) scale(0.95)"/>
+<use href="#l" transform="translate(358 364) rotate(-28) scale(0.95)"/>
+<use href="#l" transform="translate(196 44) rotate(38) scale(0.78)"/>
+<use href="#l" transform="translate(196 344) rotate(38) scale(0.78)"/>
+<use href="#l" transform="translate(142 166) rotate(152) scale(1.1)"/>
+<use href="#l" transform="translate(-32 214) rotate(-64) scale(0.88)"/>
+<use href="#l" transform="translate(268 214) rotate(-64) scale(0.88)"/>
+<use href="#l" transform="translate(44 -64) rotate(104) scale(0.82)"/>
+<use href="#l" transform="translate(44 236) rotate(104) scale(0.82)"/>
+<use href="#l" transform="translate(344 -64) rotate(104) scale(0.82)"/>
+<use href="#l" transform="translate(344 236) rotate(104) scale(0.82)"/>
+<use href="#l" transform="translate(-68 118) rotate(12) scale(0.6)"/>
+<use href="#l" transform="translate(232 118) rotate(12) scale(0.6)"/>
+<use href="#l" transform="translate(110 -10) rotate(-140) scale(0.7)"/>
+<use href="#l" transform="translate(110 290) rotate(-140) scale(0.7)"/>
+</svg>

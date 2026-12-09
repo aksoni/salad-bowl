@@ -13,13 +13,14 @@ import { HelpModal } from './components/ui/HelpModal';
 import { TopBar } from './components/ui/TopBar';
 import { AnimatePresence, motion } from 'motion/react';
 
-// Translucent, so the wood grain still shows through. "none" is the wood's own brown at zero
-// opacity, so fading in and out doesn't pass through a dark grey
-const TABLE_TINT: Record<number | 'none', string> = {
-  none: 'rgba(107, 66, 38, 0)',
-  0: 'rgba(58, 110, 40, 0.72)', // Team Avocado
-  1: 'rgba(168, 44, 30, 0.62)', // Team Tomato
-};
+// During a turn the table takes the colour of the team whose turn it is: Avocado, Tomato
+const TEAM_TABLE = ['#486227', '#913421'];
+// The wood (body in index.css; theme-color in index.html)
+const WOOD = '#6b4226';
+// The wood's brown at zero opacity, so fading the team colour in and out doesn't pass through grey
+const NO_TINT = 'rgba(107, 66, 38, 0)';
+// The leaves (public/img/leaves.svg) show up more on the brighter red, so they're toned down there
+const LEAF_OPACITY = [1, 0.7];
 
 function App() {
   useSocket();
@@ -30,6 +31,15 @@ function App() {
   useWakeLock(phase === 'word-submission' || phase === 'playing' || phase === 'round-summary');
   // During play the whole table takes the colour of the team whose turn it is
   const turnTeam = phase === 'playing' ? (gameState?.currentTurn?.teamIndex ?? null) : null;
+
+  useEffect(() => {
+    // Safari on iOS 26 colours its status bar and tab bar from the body's background colour (and
+    // ignores theme-color). The body's wood gradient covers that colour, so the page is unchanged
+    const color = (turnTeam !== null && TEAM_TABLE[turnTeam]) || WOOD;
+    document.body.style.backgroundColor = color;
+    // Older iOS Safari and Android Chrome take the bar colour from theme-color instead
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+  }, [turnTeam]);
 
   useEffect(() => {
     // Auto-focus main container on phase change for screen readers
@@ -59,12 +69,20 @@ function App() {
 
   return (
     <>
-      {/* Team colour wash over the wooden table; sits behind everything else */}
+      {/* Team colour over the wooden table, solid so it matches Safari's bars exactly, with faint
+          leaves for texture in place of the wood grain. Behind everything else */}
       <motion.div
         aria-hidden="true"
         className="fixed inset-0 -z-10 pointer-events-none"
         initial={false}
-        animate={{ backgroundColor: TABLE_TINT[turnTeam ?? 'none'] ?? TABLE_TINT.none }}
+        animate={{ backgroundColor: (turnTeam !== null && TEAM_TABLE[turnTeam]) || NO_TINT }}
+        transition={{ duration: 0.6 }}
+      />
+      <motion.div
+        aria-hidden="true"
+        className="fixed inset-0 -z-10 pointer-events-none bg-[url(/img/leaves.svg)] bg-size-[300px]"
+        initial={false}
+        animate={{ opacity: turnTeam !== null ? (LEAF_OPACITY[turnTeam] ?? 1) : 0 }}
         transition={{ duration: 0.6 }}
       />
 
