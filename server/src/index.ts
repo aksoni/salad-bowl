@@ -1,11 +1,28 @@
 import express from 'express';
+import { existsSync } from 'fs';
 import { createServer } from 'http';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
 import type { ClientEvents, ServerEvents } from '../../shared/types.js';
 import { registerHandlers, startRoomCleanup } from './socket/handlers.js';
 
 const app = express();
 const httpServer = createServer(app);
+
+// In production the server also serves the built game (client/dist), so the pages and the game's
+// connection share one address. In development Vite serves the pages and this folder may be absent.
+// From server/dist/server/src (built) or server/src (tsx), client/dist is found the same way
+const here = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = [path.resolve(here, '../../../../client/dist'), path.resolve(here, '../../client/dist')]
+  .find((dir) => existsSync(path.join(dir, 'index.html')));
+if (clientDist) {
+  // File names under assets/ change whenever their contents do, so browsers can keep them
+  app.use('/assets', express.static(path.join(clientDist, 'assets'), { immutable: true, maxAge: '1y' }));
+  app.use(express.static(clientDist));
+  // Any other page (/join/ABCD and so on) is the game, which reads the address itself
+  app.get('/{*page}', (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+}
 
 const io = new Server<ClientEvents, ServerEvents>(httpServer, {
   // Check connections every 10 seconds (rather than 25), so a phone that went quiet without
